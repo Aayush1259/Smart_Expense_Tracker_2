@@ -494,7 +494,3 @@ For issues, feature requests, or questions:
 | **Status** | Active Development |
 
 ---
-
-**Made with ❤️ for smarter financial management**
-
-*Last Updated: 2024 | Version: 2.0 - Production Ready*
