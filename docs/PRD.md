@@ -73,5 +73,5 @@ Could (P2): debt payoff planner, subscription detection (kept if tested, else re
 
 ## Open questions
 
-- Are the 11 rows in the committed databases real spending? If yes, purge them from
-  history; if not, remove them normally.
+- The 11 rows in the committed databases are test data (owner, 2026-11-28): remove
+  them normally.

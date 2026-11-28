@@ -7,7 +7,7 @@ the owner's go-ahead.
 
 | P | What | Why | Check |
 | --- | --- | --- | --- |
-| P0 | Owner confirms whether the committed databases hold real spending | Decides between a normal removal and a history purge | Answer recorded in this plan |
+| Done | Committed databases hold test data only (owner, 2026-11-28): remove them normally, no history purge | Decides between a normal removal and a history purge | Recorded here |
 | P0 | Tag the current state `v1` | Keep every old feature findable | Tag exists |
 | P0 | README: remove "Production Ready", "40+ features" and the LSTM claim | Claims must have proof | README review |
 
