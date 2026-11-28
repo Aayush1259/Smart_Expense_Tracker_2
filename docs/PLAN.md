@@ -8,8 +8,8 @@ the owner's go-ahead.
 | P | What | Why | Check |
 | --- | --- | --- | --- |
 | Done | Committed databases hold test data only (owner, 2026-11-28): remove them normally, no history purge | Decides between a normal removal and a history purge | Recorded here |
-| P0 | Tag the current state `v1` | Keep every old feature findable | Tag exists |
-| P0 | README: remove "Production Ready", "40+ features" and the LSTM claim | Claims must have proof | README review |
+| Done | Tagged the current state `v1` | Keep every old feature findable | Tag exists |
+| Done | README: removed "Production Ready", "40+ features", the unbacked test results and the LSTM claim | Claims must have proof | README review |
 
 ## Phase 1: clean up
 
