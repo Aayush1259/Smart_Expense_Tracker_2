@@ -1,0 +1,41 @@
+import numpy as np
+import pandas as pd
+
+from expense_tracker import ml
+
+
+def monthly_expenses(months: int, base: float = 1000.0, seed: int = 0) -> pd.DataFrame:
+    rng = np.random.default_rng(seed)
+    rows = []
+    for m, start in enumerate(pd.date_range("2024-01-01", periods=months, freq="MS")):
+        for day in (3, 12, 24):
+            rows.append({"date": start + pd.Timedelta(days=day), "amount": base / 3 + rng.normal(0, 30) + m * 5, "category": "Food"})
+    return pd.DataFrame(rows)
+
+
+def test_monthly_forecast_needs_a_year_of_history():
+    assert ml.forecast_expenses_enhanced(monthly_expenses(11), horizons=[1]) == {}
+
+
+def test_monthly_forecast_with_enough_history():
+    result = ml.forecast_expenses_enhanced(monthly_expenses(14), horizons=[1, 3])
+    assert set(result) == {1, 3}
+    one = result[1]
+    assert {"forecast", "lower", "upper"} <= set(one.columns)
+    assert (one["lower"] <= one["forecast"]).all() and (one["forecast"] <= one["upper"]).all()
+
+
+def test_daily_forecast_needs_ninety_days():
+    short = pd.DataFrame({"date": pd.date_range("2026-01-01", periods=60), "amount": 100.0})
+    assert ml.forecast_expenses_daily_enhanced(short, horizons_days=[7]) == {}
+
+
+def test_unusual_amount_is_flagged():
+    history = pd.Series([200, 210, 190, 205, 195, 200, 210, 198])
+    assert ml.is_unusual_amount(2000, history)
+    assert not ml.is_unusual_amount(205, history)
+
+
+def test_categorise_common_descriptions():
+    assert ml.categorize_expense("Uber ride to airport") == "Transport"
+    assert isinstance(ml.categorize_expense("something unrecognisable"), str)

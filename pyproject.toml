@@ -1,0 +1,49 @@
+[project]
+name = "smart-expense-tracker"
+version = "2.0.0"
+description = "A private desktop expense tracker with budgets, reports and spending insights"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "Aayush Modi" }]
+dependencies = [
+  "matplotlib>=3.8",
+  "numpy>=1.26",
+  "openpyxl>=3.1",
+  "pandas>=2.2",
+  "pillow>=10",
+  "platformdirs>=4",
+  "plotly>=5.20",
+  "python-dateutil>=2.9",
+  "reportlab>=4",
+  "requests>=2.31",
+  "scikit-learn>=1.4",
+  "seaborn>=0.13",
+  "tkcalendar>=1.6",
+]
+
+[project.optional-dependencies]
+ocr = ["pytesseract>=0.3.10"]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+expense-tracker = "expense_tracker.main:main"
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+# Correctness checks only for now; style clean-up of the legacy UI files comes with the refactor.
+select = ["E9", "F63", "F7", "F82", "F401", "F811", "F821", "B006", "B008"]
