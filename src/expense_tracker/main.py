@@ -107,14 +107,23 @@ def import_data(db: Database) -> None:
     if not file_path:
         return
     try:
-        # Import functions are expected to return a boolean
         from .import_export import Import
         importer = Import(db)
-        success = importer.from_csv(file_path) if file_path.endswith(".csv") else importer.from_excel(file_path)
+        if file_path.lower().endswith(".csv"):
+            importer.from_csv(file_path)
+        else:
+            importer.from_excel(file_path)
     except Exception as e:
         messagebox.showerror("Import Error", f"Failed to import data: {e}")
         return
-    messagebox.showinfo("Import Data", "Data imported successfully!" if success else "Data import failed.")
+    result = importer.last_result
+    if result.errors:
+        messagebox.showerror("Import Data", "\n".join(result.errors))
+    elif result.imported:
+        extra = f"\n{result.skipped} rows were skipped because they were incomplete or invalid." if result.skipped else ""
+        messagebox.showinfo("Import Data", f"Imported {result.imported} expenses.{extra}")
+    else:
+        messagebox.showwarning("Import Data", f"No expenses were imported. {result.skipped} rows were invalid.")
 
 
 def backup_data() -> None:
@@ -150,7 +159,14 @@ def restore_data() -> None:
     except Exception as e:
         messagebox.showerror("Restore Error", f"Failed to restore database: {e}")
         return
-    messagebox.showinfo("Restore", "Database restore successful! Please restart the application." if success else "Database restore failed.")
+    if success:
+        messagebox.showinfo(
+            "Restore",
+            "Database restored. Your previous data was kept as expense_tracker.before-restore.db.\n"
+            "Please restart the application.",
+        )
+    else:
+        messagebox.showerror("Restore", "Restore failed. The file must be a backup made by Smart Expense Tracker.")
 
 
 def export_data_menu() -> None:

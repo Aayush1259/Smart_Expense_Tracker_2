@@ -1,233 +1,168 @@
 """
-Import/Export Module
+Import and backup/restore.
 
-Handles importing and exporting expense data from CSV/Excel files,
-and backing up/restoring the SQLite database.
+Importing reads CSV or Excel files into the database through the same validation as
+manual entry. Backup copies the live SQLite database safely; restore only accepts a
+file that really is an expense database and keeps a copy of the current one first.
+(Exporting lives in export.py.)
 """
 
-import csv
+from __future__ import annotations
+
+import logging
 import shutil
-from typing import List, Any, Tuple
+import sqlite3
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, List
+
 import pandas as pd
-from openpyxl import Workbook
-from openpyxl.styles import Font, Alignment, PatternFill
-from openpyxl.utils import get_column_letter
-from openpyxl.utils.dataframe import dataframe_to_rows
 
 from .database import Database
 
 # Required columns for import processing
 REQUIRED_COLUMNS = ["date", "amount", "category", "description"]
+MAX_IMPORT_BYTES = 10 * 1024 * 1024  # 10 MB
+MAX_IMPORT_ROWS = 10_000
 
 
-class Export:
-    """Handles exporting expense data to CSV and Excel files."""
+@dataclass
+class ImportResult:
+    imported: int = 0
+    skipped: int = 0
+    errors: List[str] = field(default_factory=list)
 
-    def __init__(self, db: Database) -> None:
-        """
-        Initialize the Export module with a database instance.
-        """
-        self.db = db
-
-    def to_csv(self, filename: str) -> bool:
-        """
-        Export expense data to a CSV file.
-        """
-        try:
-            expenses: List[Tuple[Any, ...]] = self.db.get_expenses()
-            if not expenses:
-                print("No expenses to export.")
-                return False
-
-            with open(filename, "w", newline="", encoding="utf-8") as f:
-                writer = csv.writer(f)
-                writer.writerow(["ID", "Date", "Amount (₹)", "Category", "Description"])
-                for expense in expenses:
-                    # Convert amount to INR format before writing
-                    expense_list = list(expense)
-                    expense_list[2] = self.convert_to_inr(expense_list[2])
-                    writer.writerow(expense_list)
-
-            print(f"CSV export successful: {filename}")
-            return True
-        except Exception as e:
-            print("CSV export error:", e)
-            return False
-
-    def to_excel(self, filename: str) -> bool:
-        """
-        Export expense data to an Excel file with summary sheets.
-        """
-        try:
-            expenses: List[Tuple[Any, ...]] = self.db.get_expenses()
-            if not expenses:
-                print("No expenses to export.")
-                return False
-
-            wb = Workbook()
-            ws = wb.active
-            ws.title = "Expenses"
-            headers = ["ID", "Date", "Amount (₹)", "Category", "Description"]
-            ws.append(headers)
-            for row in expenses:
-                formatted_row = list(row)
-                formatted_row[2] = self.convert_to_inr(formatted_row[2])
-                ws.append(formatted_row)
-
-            # Prepare a DataFrame for generating summary sheets
-            df = pd.DataFrame(expenses, columns=["id", "date", "amount", "category", "description"])
-            if df.empty:
-                df = pd.DataFrame(columns=["id", "date", "amount", "category", "description"])
-            else:
-                df['date'] = pd.to_datetime(df['date'], errors='coerce')
-
-            # Create summary sheets for monthly, weekly, and yearly data
-            self._add_summary_sheets(wb, df, "M", "Monthly Summary")
-            self._add_summary_sheets(wb, df, "W-Mon", "Weekly Summary")
-            self._add_summary_sheets(wb, df, "Y", "Yearly Summary")
-
-            self._format_workbook(wb)
-            wb.save(filename)
-            print(f"Excel export successful: {filename}")
-            return True
-        except Exception as e:
-            print("Excel export error:", e)
-            return False
-
-    def _add_summary_sheets(self, wb: Workbook, df: pd.DataFrame, freq: str, sheet_name: str) -> None:
-        """
-        Add a time-based summary sheet to the workbook.
-        """
-        summary = df.set_index('date').resample(freq).sum().reset_index()
-        if freq == "Y":
-            summary['date'] = summary['date'].dt.year
-        else:
-            summary['date'] = summary['date'].dt.strftime('%Y-%m-%d')
-
-        ws_summary = wb.create_sheet(sheet_name)
-        for row in dataframe_to_rows(summary, index=False, header=True):
-            ws_summary.append(row)
-
-    def _format_workbook(self, wb: Workbook) -> None:
-        """
-        Apply styling and formatting to all worksheets in the workbook.
-        """
-        header_font = Font(bold=True, color="FFFFFF")
-        header_fill = PatternFill(start_color="32CD32", end_color="32CD32", fill_type="solid")
-        alignment = Alignment(horizontal="center")
-
-        for sheet in wb.worksheets:
-            # Format header row
-            for cell in sheet[1]:
-                cell.font = header_font
-                cell.fill = header_fill
-                cell.alignment = alignment
-            # Adjust column widths
-            for col in sheet.columns:
-                max_length = max(len(str(cell.value)) if cell.value is not None else 0 for cell in col)
-                sheet.column_dimensions[get_column_letter(col[0].column)].width = (max_length + 2) * 1.2
-            # Format the Amount column in the "Expenses" sheet as currency
-            if sheet.title == "Expenses":
-                for row in sheet.iter_rows(min_row=2, min_col=3, max_col=3):
-                    for cell in row:
-                        cell.number_format = '₹#,##0.00'
-
-    def convert_to_inr(self, amount: float) -> str:
-        """
-        Convert the given amount to a string formatted in INR.
-        """
-        return f"₹{amount:,.2f}"
+    @property
+    def ok(self) -> bool:
+        return self.imported > 0
 
 
 class Import:
-    """Handles importing expense data from CSV and Excel files."""
+    """Imports expense data from CSV and Excel files."""
 
     def __init__(self, db: Database) -> None:
-        """
-        Initialize the Import module with a database instance.
-        """
         self.db = db
+        self.last_result = ImportResult()
 
     def from_csv(self, filename: str) -> bool:
-        """
-        Import expense data from a CSV file.
-        """
-        try:
-            df = pd.read_csv(filename)
-            return self._process_import(df)
-        except Exception as e:
-            print("CSV import error:", e)
-            return False
+        return self._read(filename, lambda f: pd.read_csv(f, nrows=MAX_IMPORT_ROWS + 1))
 
     def from_excel(self, filename: str) -> bool:
-        """
-        Import expense data from an Excel file.
-        """
+        return self._read(filename, lambda f: pd.read_excel(f, sheet_name="Expenses", nrows=MAX_IMPORT_ROWS + 1))
+
+    def _read(self, filename: str, reader) -> bool:
+        self.last_result = ImportResult()
         try:
-            df = pd.read_excel(filename, sheet_name="Expenses")
-            return self._process_import(df)
-        except Exception as e:
-            print("Excel import error:", e)
+            size = Path(filename).stat().st_size
+            if size > MAX_IMPORT_BYTES:
+                self.last_result.errors.append("The file is larger than 10 MB.")
+                return False
+            df = reader(filename)
+        except Exception as e:  # unreadable or wrong format
+            logging.error("Import read error: %s", e)
+            self.last_result.errors.append("The file could not be read. Check that it is a valid CSV or Excel file.")
             return False
+        if len(df) > MAX_IMPORT_ROWS:
+            self.last_result.errors.append(f"The file has more than {MAX_IMPORT_ROWS:,} rows.")
+            return False
+        return self._process_import(df)
 
     def _process_import(self, df: pd.DataFrame) -> bool:
-        """
-        Process and validate the imported DataFrame.
-        """
-        # Normalize column names
-        df.columns = [col.strip().lower() for col in df.columns]
+        result = self.last_result
+        df = df.copy()
+        df.columns = [str(col).strip().lower() for col in df.columns]
         missing = [col for col in REQUIRED_COLUMNS if col not in df.columns]
         if missing:
-            print(f"Import error: Missing required columns {missing}")
+            result.errors.append(f"Missing required columns: {', '.join(missing)}")
             return False
 
-        # Process required columns
-        df = df[REQUIRED_COLUMNS].copy()
-        df.columns = ["Date", "Amount", "Category", "Description"]
-        df["Amount"] = df["Amount"].apply(self._convert_to_inr)
+        for _, row in df[REQUIRED_COLUMNS].iterrows():
+            day = _parse_date(row["date"])
+            amount = _parse_amount(row["amount"])
+            category = "" if pd.isna(row["category"]) else str(row["category"]).strip()
+            description = "" if pd.isna(row["description"]) else str(row["description"]).strip()
+            if day is None or amount is None:
+                result.skipped += 1
+                continue
+            if self.db.insert_expense(day, amount, category, description):
+                result.imported += 1
+            else:
+                result.skipped += 1
+        logging.info("Import finished: %d imported, %d skipped", result.imported, result.skipped)
+        return result.ok
 
-        for _, row in df.iterrows():
-            self.db.insert_expense(row["Date"], row["Amount"], row["Category"], row["Description"])
 
-        print("Import successful!")
-        return True
+def _parse_date(value: Any) -> str | None:
+    """Accept dates as text or as spreadsheet dates; return YYYY-MM-DD or None."""
+    if value is None or (not isinstance(value, str) and pd.isna(value)):
+        return None
+    parsed = pd.to_datetime(value, errors="coerce")
+    return None if pd.isna(parsed) else parsed.strftime("%Y-%m-%d")
 
-    def _convert_to_inr(self, amount: Any) -> float:
-        """
-        Convert the given amount to a float representing INR.
-        """
+
+def _parse_amount(value: Any) -> float | None:
+    """Accept 1234.5, "1,234.50" or "₹1,234.50" (the app's own export format)."""
+    if value is None or (not isinstance(value, str) and pd.isna(value)):
+        return None
+    text = str(value).replace("₹", "").replace(",", "").strip()
+    try:
+        return round(float(text), 2)
+    except ValueError:
+        return None
+
+
+def is_expense_database(path: str) -> bool:
+    """True if the file is a SQLite database with an expenses table."""
+    try:
+        with open(path, "rb") as f:
+            if f.read(16) != b"SQLite format 3\x00":
+                return False
+        conn = sqlite3.connect(f"file:{Path(path).as_posix()}?mode=ro", uri=True)
         try:
-            return round(float(amount), 2)
-        except Exception as e:
-            print(f"Amount conversion error: {e}, received: {amount}")
-            return 0.0
+            cols = {r[1] for r in conn.execute("PRAGMA table_info(expenses)")}
+            return {"id", "date", "amount", "category"} <= cols
+        finally:
+            conn.close()
+    except (OSError, sqlite3.Error):
+        return False
 
 
 class BackupRestore:
-    """Handles database backup and restore operations."""
+    """Database backup and restore."""
 
     @staticmethod
     def backup_database(db_filename: str, backup_filename: str) -> bool:
-        """
-        Create a backup of the database file.
-        """
+        """Copy the live database with SQLite's backup API (safe while the app is open)."""
         try:
-            shutil.copy(db_filename, backup_filename)
-            print(f"Backup successful: {backup_filename}")
+            src = sqlite3.connect(db_filename)
+            dst = sqlite3.connect(backup_filename)
+            try:
+                src.backup(dst)
+            finally:
+                dst.close()
+                src.close()
+            logging.info("Backup written to %s", backup_filename)
             return True
-        except Exception as e:
-            print("Backup error:", e)
+        except sqlite3.Error as e:
+            logging.error("Backup error: %s", e)
             return False
 
     @staticmethod
     def restore_database(backup_filename: str, db_filename: str) -> bool:
+        """Replace the database with a backup, after checking it is an expense database.
+
+        The current database is kept next to it as *.before-restore.db.
         """
-        Restore the database from a backup file.
-        """
+        if not is_expense_database(backup_filename):
+            logging.error("Restore refused: %s is not an expense database", backup_filename)
+            return False
         try:
-            shutil.copy(backup_filename, db_filename)
-            print(f"Database restored from {backup_filename}")
+            current = Path(db_filename)
+            if current.exists():
+                shutil.copy2(current, current.with_suffix(".before-restore.db"))
+            shutil.copy2(backup_filename, current)
+            logging.info("Database restored from %s", backup_filename)
             return True
-        except Exception as e:
-            print("Restore error:", e)
+        except OSError as e:
+            logging.error("Restore error: %s", e)
             return False
