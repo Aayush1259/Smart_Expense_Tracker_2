@@ -9,6 +9,7 @@ import { APPS, appsFor, cleanName } from './pay.js';
 import { qrSvg } from './qr.js';
 import { changes, merge, pack, unpack } from './invite.js';
 import { readReceipt, sampleReceipt, textFromFile } from './receipt.js';
+import { download, readBankFile, toCsv } from './files.js';
 
 const $ = (selector) => document.querySelector(selector);
 const esc = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -251,6 +252,10 @@ const SCREENS = {
     return `${top('Saved only on this device', 'Settings', '', ['home', 'Home'])}${ui.message}
       <label for="currency">Your currency</label><select id="currency">${options(CURRENCIES.map((c) => [c, c]), state.currency)}</select><p class="hint">This changes the sign only. It does not convert amounts.</p>
       <h2>How friends pay you</h2><form data-form="mypay">${Object.entries(APPS).map(([k, a]) => field(`my-${k}`, a.label, state.pay[k] || '', 'maxlength="60" autocapitalize="none"')).join('')}<button class="main">Save payment names</button></form>
+      <h2>Bring in a bank file</h2><p>A CSV file from your bank, or from the desktop app. The app suggests a category for each line and never adds a line twice.</p>
+      <div class="scan"><label class="small file" for="bank">Choose a file</label><input type="file" id="bank" accept=".csv,text/csv">${state.sample ? '<button class="plain" type="button" data-act="sample-bank">Use a sample file</button>' : ''}</div>
+      <h2>Keep a copy</h2><p>A browser can clear its data. Save a backup sometimes, and use it to move to another phone.</p>
+      <div class="actions"><button class="small" data-act="backup">Save a backup</button><label class="small file" for="restore">Open a backup</label><input type="file" id="restore" accept=".json,application/json"><button class="small" data-act="csv">Export for Excel</button></div>
       ${state.sample ? '' : '<h2>Start again</h2><button class="small" data-act="wipe">Delete everything</button>'}
       <p class="hint"><a href="https://github.com/Aayush1259/Smart_Expense_Tracker_2" target="_blank" rel="noopener">See the code</a></p>`;
   },
@@ -480,6 +485,19 @@ async function scan(file) {
     tell(`<b>Check these before saving.</b> The scan can make mistakes. ${check.join(' ')}<details><summary>See the text it read</summary><pre>${esc(text.trim().slice(0, 3000))}</pre></details>`, got.sure);
   } catch (error) { keepForm(); tell(esc(error.message), false); }
 }
+function addBankFile(content) {
+  const { added, repeated, skipped, order } = readBankFile(content, state.expenses, state.currency !== 'USD');
+  let unsure = 0;
+  if (added.length) change(() => {
+    for (const line of added) {
+      const best = guess(line.text), known = line.category || (best && best.chance >= model.minConfidence && best.name);
+      unsure += known ? 0 : 1;
+      state.expenses.push({ id: newId(), ...line, category: known || 'Other' });
+    }
+  }, `Added ${added.length} expenses`);
+  say(`Added ${added.length}. Already saved: ${repeated}. Skipped, such as money coming in: ${skipped}.${unsure ? ` ${unsure} went to Other, because the app was not sure.` : ''}${order ? ` Dates were read as ${order}.` : ''}`);
+}
+const SAMPLE_BANK = ['SAFEWAY #1197,-64.12', 'CHEVRON 0385291,-41.20', 'TST* GOLDEN DRAGON,-38.75', 'PGANDE WEB ONLINE,-88.30', 'WALGREENS #4021,-15.49', 'PAYROLL DEPOSIT,900.00', 'ZQ HOLDINGS 88213,-12.00'];
 
 const ACTIONS = {
   go: (b) => {
@@ -564,6 +582,9 @@ const ACTIONS = {
     go('group');
   },
   'sample-receipt': async () => scan(await sampleReceipt(today)),
+  'sample-bank': () => addBankFile(`Date,Description,Amount\n${SAMPLE_BANK.map((l) => `${today},${l}`).join('\n')}`),
+  backup: () => download(`expenses-backup-${today}.json`, JSON.stringify({ ...state, sample: undefined }), 'application/json'),
+  csv: () => download(`expenses-${today}.csv`, `\uFEFF${toCsv([['Date', 'Amount', 'Category', 'Description', 'Group'], ...spending().map((e) => [e.date, plain(e.cents), e.category, e.text, e.group?.name || ''])])}`, 'text/csv'),
   wipe() {
     if (!confirm('Delete every expense, group and budget on this device? This cannot be undone.')) return;
     forget();
@@ -604,6 +625,15 @@ document.addEventListener('change', async (event) => {
   if (id === 'who') { ui.who = value; draw(true); }
   if (id === 'withpay') { ui.withPay = checked; makeLink(); draw(true); }
   if (id === 'photo') scan(files[0]);
+  try {
+    if (id === 'bank' && files[0]) addBankFile(await files[0].text());
+    if (id === 'restore' && files[0]) {
+      const next = checkState(JSON.parse(await files[0].text()));
+      if (!state.sample && !confirm('Replace everything on this device with the backup?')) return;
+      change(() => { state = next; }, 'Opened the backup');
+      go('home');
+    }
+  } catch (error) { say(error instanceof SyntaxError ? 'This file is not a backup.' : esc(error.message), true); }
 });
 document.addEventListener('pointermove', readPace);
 document.addEventListener('pointerdown', readPace);
