@@ -7,6 +7,7 @@ import { calculate } from './logic.js';
 import { paceChart, readPace } from './charts.js';
 import { APPS, appsFor, cleanName } from './pay.js';
 import { qrSvg } from './qr.js';
+import { changes, merge, pack, unpack } from './invite.js';
 
 const $ = (selector) => document.querySelector(selector);
 const esc = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -147,6 +148,7 @@ const SCREENS = {
     const g = group(), b = groupBalances(g), pay = settleUp(b).sort((x, y) => y.includes(g.me) - x.includes(g.me)), list = live(g.expenses).sort((x, y) => y.date.localeCompare(x.date));
     return `${top('', esc(g.name), b[g.me] > 0 ? `You are owed ${money(b[g.me], g.currency)}` : b[g.me] < 0 ? `You owe ${money(-b[g.me], g.currency)}` : 'You are settled up', ['groups', 'All groups'])}
       ${ui.message}<div class="actions"><button class="main" data-act="share">Add an expense</button>
+      <button class="small" data-act="invite">${icon('invite')}Invite</button>
       </div>
       <h2>To settle up</h2><div class="card">${pay.map(([from, to, cents]) => `<div class="row">${avatar(g, from)}<span>${esc(nameOf(g, from))} ${from === g.me ? 'pay' : 'pays'} ${to === g.me ? 'you' : esc(nameOf(g, to))}<small>${money(cents, g.currency)}</small></span>
         <button class="small" data-act="pay" data-from="${from}" data-to="${to}" data-cents="${cents}">${from === g.me ? 'Pay' : to === g.me ? 'Get paid' : 'Settle'}</button></div>`).join('') || '<p>Everyone is settled up.</p>'}
@@ -188,6 +190,28 @@ const SCREENS = {
         : `${field('handle', `${p.to === g.me ? 'Your' : `${esc(to.name)}’s`} ${app.label}`, '', `maxlength="60" autocapitalize="none" placeholder="${p.kind === 'upi' ? 'name@bank' : 'without the @'}"`)}<button class="small" type="button" data-act="save-pay">Show the QR code</button>`}
       ${ui.message}<button class="main">Mark as paid</button><p class="hint">This app can’t see your bank, so only mark it after the money has moved.</p></form>
       ${p.from === g.me ? '' : `<button class="plain" data-act="remind">Send a reminder</button>`}`;
+  },
+  invite() {
+    const g = group();
+    const code = ui.link && qrSvg(ui.link, 'QR code with the invite');
+    return `${top('Invite people', esc(g.name), '', ['group', g.name])}
+      ${ui.link ? (code ? `<div class="pay">${code}<p>Scan it with a phone camera, or send the link.</p></div>` : '<p>This group is too big for a QR code. Send the link instead.</p>') : '<p>Making the link…</p>'}
+      <button class="main" data-act="send">Share the link</button>
+      <label class="person" for="withpay"><span>Include payment names<small>Needed if they want to pay by QR</small></span><input type="checkbox" id="withpay"${ui.withPay ? ' checked' : ''}></label>
+      ${ui.message}
+      <h2>How it works</h2><ul><li>The link holds a copy of the group. Nobody needs an account.</li><li>Later changes don’t send themselves. Share the link again, and the app joins both copies.</li><li>Anyone with the link can read the group, so send it only to its members.</li></ul>`;
+  },
+  incoming() {
+    const theirs = ui.incoming, mine = state.groups.find((g) => g.id === theirs.id);
+    if (mine && !state.sample) {
+      const c = changes(mine, theirs), any = c.added + c.changed + c.deleted + c.joined + c.pay.length;
+      return `${top('An invite for a group you have', esc(mine.name))}<p>${any ? `It adds ${c.added}, changes ${c.changed} and deletes ${c.deleted} expenses or payments. Your own are kept. If both of you changed the same one, the newer change wins.${c.joined ? ` New people: ${c.joined}.` : ''}` : 'Your copy already has everything in it.'}</p>${c.pay.length ? `<div class="message bad">This changes how ${c.pay.map(esc).join(' and ')} ${c.pay.length > 1 ? 'get' : 'gets'} paid. Ask them before you send money.</div>` : ''}
+        <button class="main" data-act="merge">${any ? 'Join both copies' : 'Open the group'}</button><button class="plain" data-act="go" data-to="home">Cancel</button>`;
+    }
+    return `${top('You are invited to', esc(theirs.name), `${live(theirs.expenses).length} expenses, ${theirs.people.length} people`)}<form data-form="join"><fieldset><legend>Which person are you?</legend>
+      ${theirs.people.filter((p) => !p.deleted).map((p, i) => `<label class="person" for="p${i}"><span>${esc(p.name)}</span><input type="radio" name="who" id="p${i}" value="${p.id}"></label>`).join('')}
+      <label class="person" for="pnew"><span>I am not in this list</span><input type="radio" name="who" id="pnew" value="new"></label></fieldset>${field('myname', 'Your name, if you are not in the list', '', 'maxlength="40"')}
+      ${ui.message}<button class="main">Join the group</button></form><button class="plain" data-act="go" data-to="home">Not now</button>`;
   },
   find() {
     return `${top('All expenses', 'Search', '', ['home', 'Home'])}${field('query', 'Search', ui.query, 'type="search" placeholder="Lunch"')}
@@ -398,9 +422,35 @@ const FORMS = {
     }, 'Saved your payment names');
     draw(true);
   },
+  join() {
+    const theirs = ui.incoming, who = document.querySelector('[name=who]:checked')?.value, name = $('#myname').value.trim();
+    if (!who) throw new Error('Choose which person you are.');
+    if (who === 'new' && !name) throw new Error('Enter your name.');
+    if (state.sample) state = emptyState(theirs.currency);
+    change(() => {
+      if (who === 'new') theirs.people.push({ id: (theirs.me = newId()), name, pay: {}, edited: Date.now() });
+      else theirs.me = who;
+      state.groups = [...state.groups.filter((g) => g.id !== theirs.id), theirs];
+    });
+    ui.group = theirs.id;
+    go('group');
+    toast(`You joined ${theirs.name}`);
+  },
 };
 
 const markPaid = (from, to, cents) => change(() => group().payments.push({ id: newId(), edited: Date.now(), date: today, from, to, cents }), `Marked ${money(cents, group().currency)} as paid`);
+async function makeLink() {
+  ui.link = '';
+  const code = await pack(group(), ui.withPay);
+  ui.link = `${location.origin}${location.pathname}#g=${code}`;
+  if (ui.screen === 'invite') draw(true);
+}
+async function openInvite() {
+  const code = location.hash.match(/^#g=([\w-]+)$/)?.[1];
+  if (!code) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  try { ui.incoming = await unpack(code); go('incoming'); } catch (error) { toast(error.message); }
+}
 /** The phone's own share sheet, or the clipboard where there is none. */
 async function share(text, url) {
   try {
@@ -483,6 +533,14 @@ const ACTIONS = {
     const g = group(), p = ui.pay, to = g.people.find((x) => x.id === p.to), handle = p.to === g.me ? { ...to.pay, ...state.pay }[p.kind] : to.pay[p.kind], cents = readAmount(p.amount);
     share(`Hi ${nameOf(g, p.from)}, a reminder about ${g.name}: ${money(cents, g.currency)} to ${p.to === g.me ? 'me' : to.name}.`, handle && !state.sample ? APPS[p.kind].link(handle, cents, g.currency, g.name, to.name) : '');
   },
+  invite: () => { ui.withPay = true; ui.link = ''; go('invite'); makeLink(); },
+  send: () => ui.link && share(`Join "${group().name}" to see who owes what:`, ui.link),
+  merge() {
+    const theirs = ui.incoming;
+    change(() => { state.groups = state.groups.map((g) => (g.id === theirs.id ? merge(g, theirs) : g)); }, 'Joined both copies');
+    ui.group = theirs.id;
+    go('group');
+  },
   wipe() {
     if (!confirm('Delete every expense, group and budget on this device? This cannot be undone.')) return;
     forget();
@@ -521,9 +579,11 @@ document.addEventListener('change', async (event) => {
   if (id === 'currency') { change(() => { state.currency = value; }); draw(true); }
   if (id === 'fcategory' || id === 'fwhen') { ui[id === 'fwhen' ? 'when' : 'category'] = value; draw(true); }
   if (id === 'who') { ui.who = value; draw(true); }
+  if (id === 'withpay') { ui.withPay = checked; makeLink(); draw(true); }
 });
 document.addEventListener('pointermove', readPace);
 document.addEventListener('pointerdown', readPace);
+addEventListener('hashchange', openInvite);
 // The app can stay open for days, so it starts again when the date has changed.
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !demo && iso(new Date()) !== today) location.reload(); });
 // Another tab changed the data, so show the same here.
@@ -534,6 +594,7 @@ try { state = (!demo && load()) || sampleState(); } catch (error) {
   toast(`${error.message} A copy was kept in this browser, and this is sample data.`);
 }
 draw();
+await openInvite();
 try {
   const answer = await fetch('model.json');
   if (!answer.ok) throw new Error();
