@@ -43,3 +43,19 @@ def test_recent_expenses_shows_the_newest(root, fresh_db):
     main.build_window(root, fresh_db)
     shown = [w["text"] for w in every(root) if isinstance(w, tk.Label) and "meal" in w["text"]]
     assert [text[-6:] for text in shown] == ["meal 9", "meal 8", "meal 7"]
+
+
+def test_quick_add_saves_the_expense(root, fresh_db):
+    main.build_window(root, fresh_db)
+    main.show_quick_add_dialog(root, fresh_db, next(w for w in every(root) if hasattr(w, "on_change")))
+    dialog = next(w for w in root.winfo_children() if isinstance(w, tk.Toplevel) and "Quick Add" in w.title())
+    boxes = [w for w in every(dialog) if w.winfo_class() == "TEntry"]
+    save = next(w for w in every(dialog) if w.winfo_class() == "Button" and "Save" in w["text"])
+    boxes[0].insert(0, "nan")
+    save.invoke()
+    assert fresh_db.get_expenses() == []
+    boxes[0].delete(0, "end")
+    boxes[0].insert(0, "12.5")
+    boxes[1].insert(0, "Tea")
+    save.invoke()
+    assert [row[2:] for row in fresh_db.get_expenses()] == [(12.5, "Food", "Tea")]

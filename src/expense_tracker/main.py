@@ -17,7 +17,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 import pandas as pd
 import random
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from pathlib import Path
 
 from .database import Database
@@ -28,6 +28,7 @@ from .report import generate_pdf_report, generate_html_report
 from .ml import compare_expenses
 from .modern_theme import ThemeManager, ModernTheme
 from .shared_section import SharedFrame
+from .validators import ExpenseValidator
 
 
 class ToolTip:
@@ -498,13 +499,7 @@ def show_quick_add_dialog(parent: tk.Tk, db: Database, entry_frame) -> None:
     dialog.transient(parent)
     dialog.grab_set()
     
-    # Get theme colors
-    try:
-        from .modern_theme import ModernTheme
-        palette = ModernTheme.LIGHT_THEME
-    except:
-        palette = {"primary": "#4a90e2", "bg_primary": "#ffffff", 
-                  "bg_secondary": "#f5f7fa", "success": "#28a745"}
+    palette = ModernTheme.LIGHT_THEME
     
     # Header
     header = tk.Frame(dialog, bg=palette["primary"], height=60)
@@ -529,8 +524,7 @@ def show_quick_add_dialog(parent: tk.Tk, db: Database, entry_frame) -> None:
     # Category
     tk.Label(content, text="Category *", font=("Segoe UI", 11, "bold"),
             bg=palette["bg_primary"]).grid(row=2, column=0, sticky="w", pady=(0, 5))
-    categories = ["Food", "Transport", "Shopping", "Utilities", "Health", 
-                 "Entertainment", "Education", "Housing", "Other"]
+    categories = ExpenseValidator.VALID_CATEGORIES
     category_var = tk.StringVar(value="Food")
     category_combo = ttk.Combobox(content, textvariable=category_var, values=categories,
                                  state="readonly", font=("Segoe UI", 11))
@@ -562,36 +556,21 @@ def show_quick_add_dialog(parent: tk.Tk, db: Database, entry_frame) -> None:
         description = desc_var.get().strip()
         date_str = date_var.get().strip()
         
-        if not amount_str or not category:
-            messagebox.showwarning("Validation", "Amount and Category are required!")
-            return
-        
         try:
             amount_val = float(amount_str)
-            if amount_val <= 0:
-                raise ValueError("Amount must be positive")
-        except ValueError as e:
-            messagebox.showerror("Invalid Amount", f"Please enter a valid positive number: {e}")
-            return
-        
-        # Validate date
-        try:
-            datetime.strptime(date_str, "%Y-%m-%d")
         except ValueError:
-            messagebox.showerror("Invalid Date", "Please use YYYY-MM-DD format")
+            messagebox.showerror("Quick Add", "Enter an amount such as 25 or 25.50.")
             return
-        
-        # Add to database
-        db.add_expense(date_str, amount_val, category, description or category)
-        messagebox.showinfo("Success", f"Added ₹{amount_val:.2f} to {category}")
-        
-        # Refresh entry frame if method exists
-        try:
-            entry_frame.refresh_expense_list()
-        except:
-            pass
-        
+        ok, error = ExpenseValidator.validate_expense(date_str, amount_val, category, description, "INR")
+        if not ok:
+            messagebox.showerror("Quick Add", error)
+            return
+        if not db.insert_expense(date_str, amount_val, category, description or category):
+            messagebox.showerror("Quick Add", "The expense could not be saved.")
+            return
         dialog.destroy()
+        messagebox.showinfo("Success", f"Added ₹{amount_val:.2f} to {category}")
+        entry_frame.on_change()
     
     save_btn = tk.Button(btn_frame, text="💾 Save (Enter)", command=save_quick_expense,
                         bg=palette["success"], fg="white", font=("Segoe UI", 11, "bold"),
