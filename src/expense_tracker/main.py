@@ -221,18 +221,12 @@ def _generate_sample_dataset_csv(csv_path: Path, months: int = 8, seed: int = 42
             ("Ride Share", 180, 800, None),
             ("Public Transit", 50, 200, None),
         ],
-        "Subscriptions": [
-            ("Netflix", 449, 499, 5),
-            ("Spotify", 149, 199, 12),
-            ("Gym", 799, 1199, 2),
-            ("iCloud", 75, 99, 7),
-        ],
         "Shopping": [
             ("Amazon", 600, 3000, None),
             ("Clothing Store", 800, 4000, None),
             ("Electronics Shop", 1500, 8000, None),
         ],
-        "Health": [
+        "Healthcare": [
             ("Pharmacy", 200, 1200, None),
             ("Clinic", 700, 2000, None),
         ],
@@ -240,6 +234,10 @@ def _generate_sample_dataset_csv(csv_path: Path, months: int = 8, seed: int = 42
             ("Online Course", 800, 3000, None),
         ],
         "Entertainment": [
+            ("Netflix", 449, 499, 5),
+            ("Spotify", 149, 199, 12),
+            ("Gym", 799, 1199, 2),
+            ("iCloud", 75, 99, 7),
             ("Cinema", 200, 600, None),
             ("Events", 500, 2000, None),
         ],
@@ -305,11 +303,11 @@ def _generate_sample_dataset_csv(csv_path: Path, months: int = 8, seed: int = 42
             vendor, low, high, _ = random.choice(categories["Shopping"])
             add_row(d, "Shopping", vendor, low, high)
 
-        # Health: 0-3
+        # Healthcare: 0-3
         for _ in range(random.randint(0, 3)):
             d = date(year, month, random.randint(1, last_day.day))
-            vendor, low, high, _ = random.choice(categories["Health"])
-            add_row(d, "Health", vendor, low, high)
+            vendor, low, high, _ = random.choice(categories["Healthcare"])
+            add_row(d, "Healthcare", vendor, low, high)
 
         # Education: 0-1
         for _ in range(random.randint(0, 1)):
@@ -320,7 +318,7 @@ def _generate_sample_dataset_csv(csv_path: Path, months: int = 8, seed: int = 42
         # Entertainment: 1-3
         for _ in range(random.randint(1, 3)):
             d = date(year, month, random.randint(1, last_day.day))
-            vendor, low, high, _ = random.choice(categories["Entertainment"])
+            vendor, low, high, _ = random.choice([v for v in categories["Entertainment"] if v[3] is None])
             add_row(d, "Entertainment", vendor, low, high)
 
         # Other: 0-2
