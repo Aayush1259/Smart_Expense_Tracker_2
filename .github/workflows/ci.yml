@@ -31,7 +31,8 @@ jobs:
       - name: Web app tests
         run: node --test "tests/*.test.mjs"
       - name: Dependency audit
-        run: pip-audit -r requirements.txt
+        # Pillow has no fix for this one yet. It needs ImageMath, which this app does not use.
+        run: pip-audit -r requirements.txt --ignore-vuln GHSA-rr9w-vmjp-9cg9
       - name: Secret scan
         uses: gitleaks/gitleaks-action@v2
         env:
