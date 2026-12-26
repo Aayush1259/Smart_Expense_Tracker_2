@@ -84,7 +84,7 @@ class Export:
                 ws_monthly.append(r)
 
             # Weekly Summary Sheet
-            weekly = data.set_index('date')[['amount']].resample("W-Mon").sum().reset_index()
+            weekly = data.set_index('date')[['amount']].resample("W-MON").sum().reset_index()
             weekly['date'] = weekly['date'].dt.strftime('%Y-%m-%d')
             ws_weekly = wb.create_sheet("Weekly Summary")
             for r in dataframe_to_rows(weekly, index=False, header=True):

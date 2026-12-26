@@ -919,7 +919,7 @@ class AnalyticsFrame(ttk.Frame):
         """Return resampling parameters based on the analysis type."""
         freq = self.analysis_type.get()
         if freq == "Weekly":
-            return "W-Mon", "Weekly"
+            return "W-MON", "Weekly"
         elif freq == "Monthly":
             return "ME", "Monthly"
         else:
