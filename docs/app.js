@@ -5,6 +5,8 @@ import { bars, monthChart } from './charts.js';
 import { icon, tile } from './icons.js';
 import { calculate } from './logic.js';
 import { paceChart, readPace } from './charts.js';
+import { APPS, appsFor, cleanName } from './pay.js';
+import { qrSvg } from './qr.js';
 
 const $ = (selector) => document.querySelector(selector);
 const esc = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -147,7 +149,7 @@ const SCREENS = {
       ${ui.message}<div class="actions"><button class="main" data-act="share">Add an expense</button>
       </div>
       <h2>To settle up</h2><div class="card">${pay.map(([from, to, cents]) => `<div class="row">${avatar(g, from)}<span>${esc(nameOf(g, from))} ${from === g.me ? 'pay' : 'pays'} ${to === g.me ? 'you' : esc(nameOf(g, to))}<small>${money(cents, g.currency)}</small></span>
-        <button class="small" data-act="settle" data-from="${from}" data-to="${to}" data-cents="${cents}">Mark as paid</button></div>`).join('') || '<p>Everyone is settled up.</p>'}
+        <button class="small" data-act="pay" data-from="${from}" data-to="${to}" data-cents="${cents}">${from === g.me ? 'Pay' : to === g.me ? 'Get paid' : 'Settle'}</button></div>`).join('') || '<p>Everyone is settled up.</p>'}
       ${list.length ? `<button class="plain" data-act="why" data-id="${g.me}">Why these amounts?</button>` : ''}
       </div><h2>Shared expenses</h2>${card(list.map((e) => groupRow(g, e)).join('') || '<p>Nothing yet.</p>')}
       ${list.length ? `<h2>Who paid what</h2>${card(bars(peopleOf(g).map((p) => ({ id: p.id, name: esc(nameOf(g, p.id)), cents: total(list.filter((e) => e.paidBy === p.id)), small: `share ${money(list.reduce((s, e) => s + (e.shares[p.id] || 0), 0), g.currency)}` })).sort((x, y) => y.cents - x.cents), g.currency, 'why'))}` : ''}
@@ -168,6 +170,24 @@ const SCREENS = {
       <label for="who">Show</label><select id="who">${options(peopleOf(g).map((p) => [p.id, nameOf(g, p.id)]), who)}</select>
       ${card(`<table><thead><tr><th>What</th><th>Change</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>`)}
       <p class="hint">Then the app joins debts together, so fewer payments are needed. You may pay someone who did not pay for your meal, but the total you pay stays the same.</p>`;
+  },
+  pay() {
+    const g = group(), p = ui.pay, to = g.people.find((x) => x.id === p.to), kinds = appsFor(g.currency);
+    const names = p.to === g.me ? { ...to.pay, ...state.pay } : to.pay, ready = kinds.filter((k) => names[k]);
+    p.kind = kinds.includes(p.kind) ? p.kind : ready[0] || kinds[0];
+    let cents = 0;
+    try { cents = readAmount(p.amount); } catch { /* the amount is not finished */ }
+    const app = APPS[p.kind], handle = names[p.kind], link = handle && cents ? app.link(handle, cents, g.currency, g.name, to.name) : '';
+    const label = `${esc(nameOf(g, p.from))} ${p.from === g.me ? 'pay' : 'pays'} ${p.to === g.me ? 'you' : esc(to.name)}`;
+    return `${top(label, cents ? money(cents, g.currency) : '…', `of ${money(p.owed, g.currency)}`, ['group', g.name])}
+      <form data-form="pay">${field('part', 'Amount. Change it to pay only a part.', p.amount, 'inputmode="decimal" maxlength="12"')}
+      ${kinds.length > 1 ? `<p class="label">Pay with</p><div class="seg">${kinds.map((k) => `<button type="button" id="k-${k}" data-act="kind" data-kind="${k}" aria-pressed="${k === p.kind}">${APPS[k].name}</button>`).join('')}</div>` : ''}
+      ${handle ? `<div class="pay">${qrSvg(state.sample ? `Sample only. This would open ${app.name} to pay ${money(cents, g.currency)}.` : link, `QR code to pay with ${app.name}`)}
+        <p>${state.sample ? 'This is a sample code, so nobody can be paid by mistake.' : `Scan it to open ${app.name}. <b>Check the name and amount there before you pay.</b>`}</p>
+        ${state.sample || p.to === g.me ? '' : `<a class="small" href="${esc(link)}" target="_blank" rel="noopener">Open ${app.name} on this phone</a>`}<p class="hint">${esc(app.label)}: ${esc(handle)} <button type="button" class="plain" data-act="forget-pay">Change</button></p></div>`
+        : `${field('handle', `${p.to === g.me ? 'Your' : `${esc(to.name)}’s`} ${app.label}`, '', `maxlength="60" autocapitalize="none" placeholder="${p.kind === 'upi' ? 'name@bank' : 'without the @'}"`)}<button class="small" type="button" data-act="save-pay">Show the QR code</button>`}
+      ${ui.message}<button class="main">Mark as paid</button><p class="hint">This app can’t see your bank, so only mark it after the money has moved.</p></form>
+      ${p.from === g.me ? '' : `<button class="plain" data-act="remind">Send a reminder</button>`}`;
   },
   find() {
     return `${top('All expenses', 'Search', '', ['home', 'Home'])}${field('query', 'Search', ui.query, 'type="search" placeholder="Lunch"')}
@@ -203,6 +223,7 @@ const SCREENS = {
   settings() {
     return `${top('Saved only on this device', 'Settings', '', ['home', 'Home'])}${ui.message}
       <label for="currency">Your currency</label><select id="currency">${options(CURRENCIES.map((c) => [c, c]), state.currency)}</select><p class="hint">This changes the sign only. It does not convert amounts.</p>
+      <h2>How friends pay you</h2><form data-form="mypay">${Object.entries(APPS).map(([k, a]) => field(`my-${k}`, a.label, state.pay[k] || '', 'maxlength="60" autocapitalize="none"')).join('')}<button class="main">Save payment names</button></form>
       ${state.sample ? '' : '<h2>Start again</h2><button class="small" data-act="wipe">Delete everything</button>'}
       <p class="hint"><a href="https://github.com/Aayush1259/Smart_Expense_Tracker_2" target="_blank" rel="noopener">See the code</a></p>`;
   },
@@ -358,9 +379,35 @@ const FORMS = {
     change(() => state.bills.push({ id: newId(), name, cents, category, day, paidMonth: day < now.getDate() ? month : '' }), `Added ${name}`);
     draw(true);
   },
+  pay() {
+    const p = ui.pay, cents = readAmount($('#part').value);
+    if (cents > p.owed) throw new Error(`The amount is more than the ${money(p.owed, group().currency)} owed.`);
+    markPaid(p.from, p.to, cents);
+    go('group');
+  },
+  mypay() {
+    const names = {};
+    for (const kind of Object.keys(APPS)) {
+      const name = cleanName(kind, $(`#my-${kind}`).value);
+      if (name && !validPay(kind, name)) throw new Error(`Check your ${APPS[kind].label}.`);
+      if (name) names[kind] = name;
+    }
+    change(() => {
+      state.pay = names;
+      for (const g of state.groups) Object.assign(g.people.find((p) => p.id === g.me), { pay: names, edited: Date.now() });
+    }, 'Saved your payment names');
+    draw(true);
+  },
 };
 
 const markPaid = (from, to, cents) => change(() => group().payments.push({ id: newId(), edited: Date.now(), date: today, from, to, cents }), `Marked ${money(cents, group().currency)} as paid`);
+/** The phone's own share sheet, or the clipboard where there is none. */
+async function share(text, url) {
+  try {
+    if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ text, ...(url && { url }) });
+    else { await navigator.clipboard.writeText(url ? `${text} ${url}` : text); toast('Copied. Paste it into a message.'); }
+  } catch (error) { if (error.name !== 'AbortError') toast('Could not share from this browser.'); }
+}
 
 const ACTIONS = {
   go: (b) => {
@@ -371,7 +418,6 @@ const ACTIONS = {
   open: (b) => { ui.group = b.dataset.id; go('group'); },
   share: () => { ui.form = newForm(ui.group); go('add'); },
   how: (b) => { changeHow(b.dataset.how); ui.message = ''; draw(true); },
-  settle: (b) => { markPaid(b.dataset.from, b.dataset.to, Number(b.dataset.cents)); draw(true); },
   unpay: (b) => { change(() => { group().payments = group().payments.map((p) => (p.id === b.dataset.id ? { id: p.id, edited: Date.now(), deleted: true } : p)); }, 'Removed the payment'); draw(true); },
   leave: (b) => { change(() => Object.assign(group().people.find((p) => p.id === b.dataset.id), { deleted: true, edited: Date.now() }), 'Removed the person'); draw(true); },
   drop: () => { change(() => { state.groups = state.groups.filter((g) => g.id !== ui.group); if (state.draft?.where === ui.group) clearForm(); }, 'Deleted the group'); go('groups'); },
@@ -419,6 +465,24 @@ const ACTIONS = {
     try { ui.form.amount = plain(readAmount(ui.form.amount)); ui.form.pad = false; ui.message = ''; draw(true); } catch (error) { $('#sum').textContent = error.message; }
   },
   why: (b) => { ui.who = b.dataset.id || b.dataset.name; go('why'); },
+  pay: (b) => { const { from, to, cents } = b.dataset; ui.pay = { from, to, owed: Number(cents), amount: plain(Number(cents)) }; go('pay'); },
+  kind: (b) => { ui.pay.kind = b.dataset.kind; ui.message = ''; draw(true); },
+  'save-pay'() {
+    const p = ui.pay, name = cleanName(p.kind, $('#handle').value);
+    if (!validPay(p.kind, name)) return say(`Check the ${APPS[p.kind].label}.`, true);
+    ui.message = '';
+    change(() => { const person = group().people.find((x) => x.id === p.to); person.pay = { ...person.pay, [p.kind]: name }; person.edited = Date.now(); if (p.to === group().me) state.pay[p.kind] = name; });
+    draw(true);
+  },
+  'forget-pay'() {
+    const p = ui.pay;
+    change(() => { const person = group().people.find((x) => x.id === p.to); person.pay = { ...person.pay }; delete person.pay[p.kind]; person.edited = Date.now(); if (p.to === group().me) delete state.pay[p.kind]; });
+    draw(true);
+  },
+  remind() {
+    const g = group(), p = ui.pay, to = g.people.find((x) => x.id === p.to), handle = p.to === g.me ? { ...to.pay, ...state.pay }[p.kind] : to.pay[p.kind], cents = readAmount(p.amount);
+    share(`Hi ${nameOf(g, p.from)}, a reminder about ${g.name}: ${money(cents, g.currency)} to ${p.to === g.me ? 'me' : to.name}.`, handle && !state.sample ? APPS[p.kind].link(handle, cents, g.currency, g.name, to.name) : '');
+  },
   wipe() {
     if (!confirm('Delete every expense, group and budget on this device? This cannot be undone.')) return;
     forget();
@@ -445,6 +509,7 @@ document.addEventListener('submit', (event) => {
 document.addEventListener('input', (event) => {
   if (ui.screen === 'add' && event.target.type !== 'file') { keepForm(); update(); }
   if (event.target.id === 'query') { ui.query = event.target.value; $('#found').innerHTML = found(); }
+  if (event.target.id === 'part') { ui.pay.amount = event.target.value; const at = event.target.selectionStart; draw(true); $('#part').setSelectionRange(at, at); }
 });
 document.addEventListener('change', async (event) => {
   const { id, value, files, checked } = event.target;
