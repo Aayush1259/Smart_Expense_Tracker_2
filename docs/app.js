@@ -23,6 +23,9 @@ if (window !== window.top && !demo) {
     throw new Error('The app is inside another website.');
   }
 }
+const INSTALLED = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const IPHONE = /iPhone|iPad/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+let installer = null; // the browser's own install question, when it has one
 const now = new Date(), today = iso(now), month = today.slice(0, 7);
 const monthStart = (back) => new Date(now.getFullYear(), now.getMonth() - back, 1);
 const monthKey = (back) => iso(monthStart(back)).slice(0, 7);
@@ -258,6 +261,7 @@ const SCREENS = {
   },
   settings() {
     return `${top('Saved only on this device', 'Settings', '', ['home', 'Home'])}${ui.message}
+      ${INSTALLED || demo ? '' : `<h2>Put it on your phone</h2><p>It opens from its own icon, in full screen, and works without internet.</p>${installer ? '<button class="main" data-act="install">Install the app</button>' : IPHONE ? '<ol><li>Open this page in Safari and tap Share.</li><li>Tap Add to Home Screen, then Add.</li></ol><p class="hint">On an iPhone the installed app starts empty. If you already added expenses here, save a backup below and open it in the installed app.</p>' : '<p class="hint">Open the menu of your browser and choose Install app or Add to Home screen.</p>'}`}
       <label for="currency">Your currency</label><select id="currency">${options(CURRENCIES.map((c) => [c, c]), state.currency)}</select><p class="hint">This changes the sign only. It does not convert amounts.</p>
       <h2>How friends pay you</h2><form data-form="mypay">${Object.entries(APPS).map(([k, a]) => field(`my-${k}`, a.label, state.pay[k] || '', 'maxlength="60" autocapitalize="none"')).join('')}<button class="main">Save payment names</button></form>
       <h2>Bring in a bank file</h2><p>A CSV file from your bank, or from the desktop app. The app suggests a category for each line and never adds a line twice.</p>
@@ -514,6 +518,12 @@ function addBankFile(content) {
 const SAMPLE_BANK = ['SAFEWAY #1197,-64.12', 'CHEVRON 0385291,-41.20', 'TST* GOLDEN DRAGON,-38.75', 'PGANDE WEB ONLINE,-88.30', 'WALGREENS #4021,-15.49', 'PAYROLL DEPOSIT,900.00', 'ZQ HOLDINGS 88213,-12.00'];
 
 const ACTIONS = {
+  async install() {
+    installer.prompt();
+    const { outcome } = await installer.userChoice;
+    installer = null; // a browser allows the question only once
+    if (outcome !== 'accepted') draw(true);
+  },
   go: (b) => {
     if (b.dataset.to === 'add') ui.form = state.draft && !ui.form?.id ? { ...newForm(), ...state.draft } : ui.form?.id ? null : ui.form;
     go(b.dataset.to);
@@ -658,11 +668,18 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && !d
 // Another tab changed the data, so show the same here.
 addEventListener('storage', (event) => { if (event.key === 'expense-tracker' && !demo) { state = load() || sampleState(); before = null; go('home'); } });
 
+addEventListener('beforeinstallprompt', (event) => { event.preventDefault(); installer = event; if (ui.screen === 'settings') draw(true); });
+addEventListener('appinstalled', () => { installer = null; toast('Installed. Open it from its icon.'); });
+if (INSTALLED) navigator.storage?.persist?.(); // asks the browser not to clear the data when space is low
 try { state = (!demo && load()) || sampleState(); } catch (error) {
   state = sampleState();
   toast(`${error.message} A copy was kept in this browser, and this is sample data.`);
 }
 draw();
+if (new URLSearchParams(location.search).has('add')) { // from a long press on the icon
+  history.replaceState(null, '', location.pathname + location.hash);
+  ACTIONS.go({ dataset: { to: 'add' } });
+}
 await openInvite();
 try {
   const answer = await fetch('model.json');

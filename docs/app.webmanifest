@@ -1,12 +1,25 @@
 {
   "name": "Smart Expense Tracker",
   "short_name": "Expenses",
+  "description": "Track spending and split costs with friends. No account, and your data stays on your device.",
+  "lang": "en",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#f1f3f9",
   "theme_color": "#2340e0",
+  "categories": [
+    "finance"
+  ],
   "icons": [
-    { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
     { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "shortcuts": [{ "name": "Add an expense", "url": "./?add", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }],
+  "screenshots": [
+    { "src": "screen-group.png", "sizes": "780x1560", "type": "image/png", "form_factor": "narrow", "label": "Who owes what in a group" },
+    { "src": "preview.png", "sizes": "1160x760", "type": "image/png", "form_factor": "wide", "label": "Home, a group and insights" }
   ]
 }
