@@ -151,6 +151,7 @@ const SCREENS = {
     return `${top('Shared with other people', 'Groups')}${card(state.groups.map((g) =>
       `<button class="row" data-act="open" data-id="${g.id}"><span class="faces">${peopleOf(g).slice(0, 3).map((p) => avatar(g, p.id)).join('')}</span><span>${esc(g.name)}<small>${peopleOf(g).map((p) => esc(nameOf(g, p.id))).join(', ')}</small></span>${owed(groupBalances(g)[g.me], g)}</button>`).join('') || '<p>No groups yet. Make one for a trip, a home or a dinner.</p>')}
       ${ui.message}
+      <h2>Got an invite?</h2><form data-form="paste">${field('link', 'Paste the link here', '', 'inputmode="url" autocapitalize="none"')}<button class="main">Open the invite</button></form>
       <h2>New group</h2><form data-form="group">${field('gname', 'Name', '', 'maxlength="40" placeholder="Lake trip"')}${field('gpeople', 'Other people, with a comma between names', '', 'maxlength="300" placeholder="Mia, Leo"')}
       <p class="hint">They don’t need an account.</p>
       <label for="gcurrency">Currency</label><select id="gcurrency">${options(CURRENCIES.map((c) => [c, c]), state.currency)}</select><button class="main">Make group</button></form>`;
@@ -436,6 +437,12 @@ const FORMS = {
       for (const g of state.groups) Object.assign(g.people.find((p) => p.id === g.me), { pay: names, edited: Date.now() });
     }, 'Saved your payment names');
     draw(true);
+  },
+  /** An installed app on an iPhone keeps its own data, but a link opens in Safari. So a link can be pasted too. */
+  paste() {
+    const code = $('#link').value.match(/#g=([\w-]+)/)?.[1];
+    if (!code) throw new Error('Paste the whole invite link.');
+    unpack(code).then((theirs) => { ui.incoming = theirs; go('incoming'); }, (error) => say(esc(error.message), true));
   },
   join() {
     const theirs = ui.incoming, who = document.querySelector('[name=who]:checked')?.value, name = $('#myname').value.trim();
