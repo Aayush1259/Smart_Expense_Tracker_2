@@ -52,3 +52,12 @@ unbacked claims, and forecasts appear only with enough data and a stated error.
 - Done: databases, caches and compiled files untracked; dead modules removed; package layout `src/expense_tracker` with relative imports; TensorFlow removed; one data folder per user (fixes Backup and Restore, which pointed at the wrong file); forecasts need 12 months (daily: 90 days); pandas 3 frequency aliases fixed; currency conversion no longer stores amounts at a made-up 1:1 rate or fetches rates at start-up; leap-day date bug and the 1,000,000 limit mismatch fixed; missing `logging` import and `requests`/`plotly` dependencies fixed; 38 tests; CI with lint, tests, audit and secret scan.
 - Changed from the plan: money is still stored as decimals (`REAL`) and the forecast is still a linear trend, now gated by history length. Moving to integer money and seasonal methods needs a database migration; it stays in Phase 2.
 - Still to do: splitting `analytics_section.py` (2,400 lines), Windows/macOS installers, README GIF.
+
+## Progress notes (2026-12-25)
+
+- Added: a web app in `docs/` with groups, invites, payments and receipt scanning; shared expenses in the desktop app; a category model trained on 13,500 examples and tested on stores it had not seen; one warning rule for both apps.
+- Fixed: monthly and yearly charts, subscriptions, health scores and vendor spikes stopped with an error; the theme switch crashed; sample data with old category names was dropped; the newest expenses were not the ones shown.
+- CI also runs the web app tests. One test presses every analysis button.
+- Audited on 2026-12-26 for security, testing, code and money. Fixed: Quick Add saved nothing, report charts were empty, averages and forecasts counted an unfinished month, the debt planner did not move a cleared payment to the next debt, and old exchange rates could look new.
+- The phone app is now the main one. It can be installed from the browser, and invites can be pasted in.
+- Still to do: a test on a real Android phone and a real iPhone, splitting `analytics_section.py`, installers, integer money for personal expenses in the desktop app.

@@ -1,11 +1,12 @@
 # Smart Expense Tracker: product requirements
 
-Status: draft for v2.0 · Owner: Aayush Modi · Last updated: 2026-11-28
+Status: draft for v2.0 · Owner: Aayush Modi · Last updated: 2026-12-26
 
 ## One line
 
-A private desktop expense tracker: your data stays on your computer, and it gives
-plain, checkable insights about where your money goes.
+A private expense tracker for your phone: your data stays on your device, you can split
+costs with friends without an account, and it shows plainly where your money goes. The
+desktop app, which came first, is for reports and a closer look.
 
 ## Background
 
@@ -33,11 +34,13 @@ tests, and ships an installable download.
    budgets, charts, CSV/Excel import and export, PDF report.
 3. Honest insights: forecasts only when there is enough history (at least 12 months),
    with the method and its error shown; anomalies explained in words.
-4. First run opens with clearly marked sample data that can be cleared in one click.
+4. A web app that works on a phone, for splitting costs with friends without an account
+   (added 2026-12-25; a web version was a non-goal before).
+5. First run opens with clearly marked sample data that can be cleared in one click.
 
 ## Non-goals
 
-- Cloud sync, bank connections, accounts, a web or mobile version.
+- Cloud sync, bank connections, accounts.
 - Deep learning. Simple, explainable methods only, unless an evaluation shows a clear gain.
 
 ## User stories
