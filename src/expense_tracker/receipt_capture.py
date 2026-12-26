@@ -11,6 +11,8 @@ import logging
 from typing import Dict, Optional
 from PIL import Image
 
+from .categories import suggest_category
+
 logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s:%(message)s')
 
 # Try to import pytesseract; set flag if unavailable
@@ -164,15 +166,15 @@ def _extract_amount(text: str) -> Optional[str]:
     # Enhanced patterns for better detection
     amount_patterns = [
         # Match "Total: 1234.56" or "Amount: 1,234.56"
-        r'(?:Total|Amount|TOTAL|AMOUNT|Due|DUE|Sum|SUM)[:\s]*₹?\s*(\d{1,3}(?:,\d{3})*(?:\.\d{2})?)',
+        r'(?:Total|Amount|TOTAL|AMOUNT|Due|DUE|Sum|SUM)[:\s]*₹?\s*(\d[\d,]*(?:\.\d{2})?)',
         # Match "$1234.56" or "$ 1234.56"
-        r'\$\s*(\d{1,3}(?:,\d{3})*(?:\.\d{2})?)',
+        r'\$\s*(\d[\d,]*(?:\.\d{2})?)',
         # Match "₹1234.56" or "₹ 1234.56" or "Rs 1234.56"
-        r'(?:₹|Rs\.?|INR)\s*(\d{1,3}(?:,\d{3})*(?:\.\d{2})?)',
+        r'(?:₹|Rs\.?|INR)\s*(\d[\d,]*(?:\.\d{2})?)',
         # Match standalone amounts near end of text
         r'(?:^|\s)(\d{1,5}\.?\d{0,2})\s*(?:rupees?|only|/-)?(?:\s|$)',
         # Match Grand Total or Net Total
-        r'(?:Grand|Net|Final)\s*(?:Total|Amount)[:\s]*₹?\s*(\d{1,3}(?:,\d{3})*(?:\.\d{2})?)',
+        r'(?:Grand|Net|Final)\s*(?:Total|Amount)[:\s]*₹?\s*(\d[\d,]*(?:\.\d{2})?)',
     ]
     
     for pattern in amount_patterns:
@@ -257,21 +259,4 @@ def _extract_description_and_category(text: str) -> tuple:
     if description and len(description) > 500:
         description = description[:497] + "..."
     
-    # Categorize based on keywords
-    lower_text = text.lower()
-    category = "Other"
-    
-    if any(kw in lower_text for kw in ["restaurant", "cafe", "lunch", "dinner", "meal", "food", "pizza", "burger"]):
-        category = "Food"
-    elif any(kw in lower_text for kw in ["grocery", "supermarket", "mart", "store", "walmart", "costco"]):
-        category = "Shopping"
-    elif any(kw in lower_text for kw in ["uber", "taxi", "bus", "train", "transport", "lyft", "gas", "fuel"]):
-        category = "Transport"
-    elif any(kw in lower_text for kw in ["hotel", "resort", "motel", "accommodation"]):
-        category = "Travel"
-    elif any(kw in lower_text for kw in ["hospital", "doctor", "pharmacy", "medicine", "health"]):
-        category = "Health"
-    elif any(kw in lower_text for kw in ["movie", "cinema", "theater", "entertainment", "show"]):
-        category = "Entertainment"
-    
-    return description, category
+    return description, suggest_category(description or "")
