@@ -48,25 +48,6 @@ def convert_currency(value) -> str:
         return "Invalid Amount"
 
 
-def clean_dataframe(df: pd.DataFrame) -> pd.DataFrame:
-    """
-    Cleans the given DataFrame by:
-    - Removing fully empty rows.
-    - Dropping duplicate records.
-    - Filling missing numeric values with 0.
-    - Stripping whitespace from string values.
-    - Converting non-numeric data in numeric columns to NaN.
-    """
-    df = df.dropna(how="all").drop_duplicates()
-
-    for col in df.select_dtypes(include=["number"]).columns:
-        df[col] = pd.to_numeric(df[col], errors="coerce").fillna(0)
-
-    for col in df.select_dtypes(include=["object"]).columns:
-        df[col] = df[col].astype(str).str.strip()
-
-    return df
-
 
 def filter_dataframe(df: pd.DataFrame, filters: dict) -> pd.DataFrame:
     """
