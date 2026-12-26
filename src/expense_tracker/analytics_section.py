@@ -882,7 +882,7 @@ class AnalyticsFrame(ttk.Frame):
             data.set_index("date", inplace=True)
 
             freq, label = self._get_resample_params()
-            df_resampled = data.resample(freq).sum()
+            df_resampled = data.resample(freq)[["amount"]].sum()
             self.plot_barchart(ax1, df_resampled, label)
             self.plot_pie_chart(ax2, data.reset_index())
             
@@ -922,9 +922,9 @@ class AnalyticsFrame(ttk.Frame):
         if freq == "Weekly":
             return "W-Mon", "Weekly"
         elif freq == "Monthly":
-            return "M", "Monthly"
+            return "ME", "Monthly"
         else:
-            return "Y", "Yearly"
+            return "YE", "Yearly"
 
     def _update_horizon_options(self) -> None:
         unit = self.horizon_unit.get()
