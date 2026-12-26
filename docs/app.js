@@ -49,10 +49,10 @@ const COLORS = 6;
 const avatar = (g, id) => `<span class="face c${g.people.findIndex((p) => p.id === id) % COLORS}" aria-hidden="true">${esc([...(id === g.me ? 'You' : nameOf(g, id))][0].toUpperCase())}</span>`;
 const field = (id, label, value = '', extra = '') => `<label for="${id}">${label}</label><input id="${id}" autocomplete="off" value="${esc(value)}" ${extra}>`;
 const owed = (cents, g) => cents > 0 ? `<span class="good">you are owed ${money(cents, g.currency)}</span>` : cents < 0 ? `<span class="bad">you owe ${money(-cents, g.currency)}</span>` : '<span>settled up</span>';
-const row = (e) => `<div class="row">${tile(e.category)}<span>${esc(e.text)}<small>${esc(e.category)}, ${shortDate(e.date)}${e.group ? `, ${esc(e.group.name)}` : ''}</small></span><span>${cash(e.cents)}</span></div>`;
+const row = (e) => `<button class="row" data-act="edit" data-id="${e.id}" data-group="${e.group?.id || ''}">${tile(e.category)}<span>${esc(e.text)}<small>${esc(e.category)}, ${shortDate(e.date)}${e.group ? `, ${esc(e.group.name)}` : ''}</small></span><span>${cash(e.cents)}</span></button>`;
 const groupRow = (g, e) => {
   const inside = `${tile(e.category)}<span>${esc(e.text)}<small>${esc(nameOf(g, e.paidBy))} paid, ${shortDate(e.date)}</small></span><span>${money(e.cents, g.currency)}<small>your share ${money(e.shares[g.me] || 0, g.currency)}</small></span>`;
-  return `<div class="row">${inside}</div>`;
+  return `<button class="row" data-act="edit" data-id="${e.id}" data-group="${g.id}">${inside}</button>`;
 };
 
 // ---- The add and edit form ----
@@ -109,6 +109,7 @@ const SCREENS = {
     return `${top(`Spent in ${monthName(0, 'long')}`, cash(total(inMonth(0))), state.groups.length ? `${owes.length ? `You ${owes.join(' and ')} in your groups` : 'You are settled up with everyone'}${others.length ? `. The total above leaves out groups in ${others.join(' and ')}` : ''}` : '')}
       ${bills.length ? `<h2>Coming up</h2>${card(bills.map((b) => `<div class="row">${tile(b.category)}<span>${esc(b.name)}<small>${dueText(b.days)}, ${cash(b.cents)}</small></span><button class="small" data-act="bill" data-id="${b.id}">Mark as paid</button></div>`).join(''))}` : ''}
       <h2>Latest expenses</h2>${card(list.slice(0, 7).map(row).join('') || '<p>Nothing yet. Add your first expense, or make a group to share costs.</p>')}
+      ${list.length > 7 ? '<button class="plain" data-act="find">Search all expenses</button>' : ''}
       ${list.length ? '' : '<button class="main" data-act="go" data-to="add">Add an expense</button>'}`;
   },
   add() {
@@ -125,6 +126,7 @@ const SCREENS = {
       <label for="category">Category</label><select id="category">${options([['', 'Suggest one for me'], ...CATEGORIES.map((c) => [c, c])], f.category)}</select>
       <p class="hint" id="guess" role="status"></p>
       ${ui.message}<button class="main">${f.id ? 'Save changes' : 'Save expense'}</button></form>
+      ${f.id ? '<button class="plain bad" data-act="delete">Delete this expense</button>' : f.what || f.amount ? '<button class="plain" data-act="clear">Clear the form</button>' : ''}
       `;
   },
   groups() {
@@ -147,6 +149,11 @@ const SCREENS = {
       <h2>People</h2><div class="card">${peopleOf(g).map((p) => `<div class="row">${avatar(g, p.id)}<span>${esc(nameOf(g, p.id))}</span>${inUse(g, p.id) || p.id === g.me ? '' : `<button class="small" data-act="leave" data-id="${p.id}">Remove</button>`}</div>`).join('')}
       <form data-form="person"><div class="with">${`<input id="pname" autocomplete="off" maxlength="40" placeholder="Name" aria-label="Name of a new person">`}<button class="small">Add person</button></div></form></div>
       <button class="plain bad" data-act="drop">Delete this group</button>`;
+  },
+  find() {
+    return `${top('All expenses', 'Search', '', ['home', 'Home'])}${field('query', 'Search', ui.query, 'type="search" placeholder="Lunch"')}
+      <div class="pair"><div><label for="fcategory">Category</label><select id="fcategory">${options([['', 'All'], ...CATEGORIES.map((c) => [c, c])], ui.category)}</select></div>
+      <div><label for="fwhen">Month</label><select id="fwhen">${options([['', 'All'], ...[...new Set(spending().map((e) => e.date.slice(0, 7)))].map((m) => [m, new Date(`${m}-15T12:00`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })])], ui.when)}</select></div></div><div id="found">${found()}</div>`;
   },
   budget() {
     const spent = (c) => total(inMonth(0).filter((e) => e.category === c));
@@ -178,6 +185,11 @@ const SCREENS = {
       <p class="hint"><a href="https://github.com/Aayush1259/Smart_Expense_Tracker_2" target="_blank" rel="noopener">See the code</a></p>`;
   },
 };
+
+function found() {
+  const words = ui.query.toLowerCase().trim(), list = spending().filter((e) => (!words || `${e.text} ${e.category} ${e.group?.name || ''}`.toLowerCase().includes(words)) && (!ui.category || e.category === ui.category) && e.date.startsWith(ui.when));
+  return `<h2>${list.length} found, ${cash(total(list))}</h2>${list.length ? card(list.slice(0, 200).map(row).join('')) : ''}`;
+}
 
 // ---- Drawing and saving ----
 const TABS = [['home', 'Home'], ['groups', 'Groups'], ['add', 'Add'], ['budget', 'Budget'], ['insights', 'Insights']];
@@ -354,7 +366,20 @@ const ACTIONS = {
   fix() { ui.message = ''; draw(true); $('#amount').focus(); $('#amount').select(); },
   keep: () => saveExpense(true),
   month: (b) => { ui.back = Number(b.dataset.back); draw(true); },
-  behind() {},
+  behind: (b) => { Object.assign(ui, { category: b.dataset.name, when: monthKey(ui.back), query: '' }); go('find'); },
+  find: () => { Object.assign(ui, { category: '', when: '', query: '' }); go('find'); },
+  edit(b) {
+    const where = b.dataset.group, g = state.groups.find((x) => x.id === where), e = (g ? g.expenses : state.expenses).find((x) => x.id === b.dataset.id);
+    ui.form = { ...newForm(where), id: e.id, from: where, what: e.text, amount: plain(e.cents), date: e.date, category: e.category, ...(g && { paid: e.paidBy, how: e.how, values: typedValues(e.how, e.values) }) };
+    go('add');
+  },
+  delete() {
+    const f = ui.form;
+    change(() => { remove(f.id, f.from, null); clearForm(); }, `Deleted ${f.what}`);
+    ui.group = f.from;
+    go(f.from ? 'group' : 'home');
+  },
+  clear: () => { clearForm(); store(); go('add'); },
   wipe() {
     if (!confirm('Delete every expense, group and budget on this device? This cannot be undone.')) return;
     forget();
@@ -380,6 +405,7 @@ document.addEventListener('submit', (event) => {
 });
 document.addEventListener('input', (event) => {
   if (ui.screen === 'add' && event.target.type !== 'file') { keepForm(); update(); }
+  if (event.target.id === 'query') { ui.query = event.target.value; $('#found').innerHTML = found(); }
 });
 document.addEventListener('change', async (event) => {
   const { id, value, files, checked } = event.target;
@@ -389,6 +415,7 @@ document.addEventListener('change', async (event) => {
     draw(true);
   }
   if (id === 'currency') { change(() => { state.currency = value; }); draw(true); }
+  if (id === 'fcategory' || id === 'fwhen') { ui[id === 'fwhen' ? 'when' : 'category'] = value; draw(true); }
 });
 // The app can stay open for days, so it starts again when the date has changed.
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !demo && iso(new Date()) !== today) location.reload(); });
