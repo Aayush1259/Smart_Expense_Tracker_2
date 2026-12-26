@@ -30,10 +30,13 @@ def test_daily_forecast_needs_ninety_days():
     assert ml.forecast_expenses_daily_enhanced(short, horizons_days=[7]) == {}
 
 
-def test_unusual_amount_is_flagged():
-    history = pd.Series([200, 210, 190, 205, 195, 200, 210, 198])
-    assert ml.is_unusual_amount(2000, history)
-    assert not ml.is_unusual_amount(205, history)
+def test_only_high_amounts_are_flagged():
+    history = pd.Series([18, 20, 22, 15, 30, 12, 25, 19, 21, 17, 16, 24])
+    flagged, reason = ml.anomaly_with_reason(200, history)
+    assert flagged and "times the usual" in reason
+    assert not ml.is_unusually_high(25, history)
+    assert not ml.is_unusually_high(1, history)
+    assert not ml.is_unusually_high(200, history[:9])
 
 
 def test_categorise_common_descriptions():

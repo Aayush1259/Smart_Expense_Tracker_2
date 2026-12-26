@@ -13,7 +13,6 @@ import pandas as pd
 from pathlib import Path
 import json
 from sklearn.linear_model import LinearRegression
-from sklearn.ensemble import IsolationForest
 from .categories import MIN_CONFIDENCE, category_chances, suggest_category
 from .utils import parse_dates
 
@@ -256,68 +255,29 @@ def _feedback_bias(description: str) -> Dict[str, float]:
     return scores
 
 
-def is_unusual_amount(new_amount: float, hist: pd.Series) -> bool:
+def is_unusually_high(amount: float, past_amounts) -> bool:
+    """Compare an expense with past ones in the same category. Only high amounts count.
+
+    Uses the median, so one old mistake cannot hide a new one. Logs are used because
+    spending has many small amounts and a few large ones.
     """
-    Detect if a new expense is anomalous compared to historical expenses.
-    
-    Args:
-        new_amount: New expense amount
-        hist: Historical expense amounts
-    
-    Returns:
-        True if anomalous, False otherwise
-    """
-    try:
-        if not isinstance(new_amount, (int, float)):
-            logging.error("Invalid new_amount type")
-            return False
-        
-        if not isinstance(hist, pd.Series):
-            logging.error("Invalid history type")
-            return False
-        
-        if hist.empty or len(hist) < 10:
-            # Use statistical rule for insufficient data
-            hist_clean = hist.dropna()
-            if hist_clean.empty:
-                return False
-            mean, std = hist_clean.mean(), hist_clean.std()
-            if std == 0 or np.isnan(std):
-                return False
-            return new_amount > mean + 2 * std
-        
-        # Use IsolationForest for sufficient data
-        hist_clean = hist.dropna()
-        if len(hist_clean) < 10:
-            return False
-        
-        X = hist_clean.values.reshape(-1, 1)
-        iso = IsolationForest(contamination=0.05, random_state=0)
-        iso.fit(X)
-        return iso.predict([[new_amount]])[0] == -1
-        
-    except Exception as e:
-        logging.error(f"Error in unusual-amount check: {e}")
+    past = np.asarray(past_amounts, dtype=float)
+    past = past[past > 0]
+    if len(past) < 10 or amount <= 0:
         return False
+    logs = np.log(past)
+    middle = np.median(logs)
+    spread = max(1.4826 * np.median(np.abs(logs - middle)), 0.1)
+    return bool(np.log(amount) - middle > 2.5 * spread)
 
 
 def anomaly_with_reason(new_amount: float, hist: pd.Series) -> Tuple[bool, str]:
-    """Wrapper returning anomaly flag and rationale string."""
-    try:
-        if not isinstance(hist, pd.Series) or hist.empty:
-            return False, "Insufficient history"
-        hist_clean = hist.dropna()
-        if hist_clean.empty:
-            return False, "No valid history"
-        mean, std = hist_clean.mean(), hist_clean.std()
-        if std == 0 or np.isnan(std):
-            return False, "Stable history"
-        z = (new_amount - mean) / std
-        flagged = abs(z) > 2.5
-        return flagged, f"Z={z:.2f} vs mean {format_currency(mean)}"
-    except Exception as e:
-        logging.error(f"Error in anomaly_with_reason: {e}")
-        return False, "Error evaluating anomaly"
+    """Return whether the amount is unusually high, and why in plain words."""
+    past = hist.dropna()
+    if not is_unusually_high(new_amount, past):
+        return False, "Within the usual range, or fewer than 10 past expenses"
+    usual = float(past.median())
+    return True, f"{new_amount / usual:.1f} times the usual {format_currency(usual)}"
 
 
 def _anomaly_key(category: str, date_val: pd.Timestamp, amount: float) -> str:
