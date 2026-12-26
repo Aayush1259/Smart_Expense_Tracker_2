@@ -78,3 +78,11 @@ test('a backup opens again', () => {
   assert.throws(() => checkState({ v: 2 }));
   assert.throws(() => checkState([]));
 });
+
+test('an invite with a list in place of a text is refused', async () => {
+  // Such a group could be joined, and then the app stayed blank every time it was opened.
+  const g = trip(), e = g.expenses.find((x) => !x.deleted);
+  for (const bad of [{ date: [e.date] }, { id: [e.id] }]) assert.throws(() => checkGroup({ ...g, expenses: [{ ...e, ...bad }] }));
+  assert.throws(() => checkGroup({ ...g, id: [g.id] }));
+  assert.deepEqual(checkGroup({ ...g, people: g.people.map((p) => ({ ...p, pay: { venmo: ['some-name'] } })) }).people[0].pay, {});
+});

@@ -20,15 +20,17 @@ export const forget = () => localStorage.removeItem(KEY);
 const fail = () => { throw new Error('This data is damaged or did not come from this app.'); };
 const list = (value, most) => (Array.isArray(value) && value.length <= most ? value : fail());
 const text = (value, most) => (typeof value === 'string' && value.trim() && value.length <= most ? value : fail());
-const id = (value) => (/^[a-z0-9]{8}$/.test(value) ? value : fail());
-const day = (value) => (/^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) ? value : fail());
+// test() alone also accepts a list with one text in it, and the screens can't show a list.
+const fits = (value, shape) => typeof value === 'string' && shape.test(value);
+const id = (value) => (fits(value, /^[a-z0-9]{8}$/) ? value : fail());
+const day = (value) => (fits(value, /^\d{4}-\d{2}-\d{2}$/) && !Number.isNaN(Date.parse(value)) ? value : fail());
 const whole = (value, least = 0) => (Number.isSafeInteger(value) && value >= least && value <= 1e10 ? value : fail());
 const oneOf = (value, options) => (options.includes(value) ? value : fail());
 const edited = (value) => Math.min(Number(value) || 0, Date.now());
 const amounts = (value, people) => Object.fromEntries(Object.entries(value || {}).map(([p, n]) => [oneOf(p, people), whole(n)]));
 
 const PAY = { venmo: /^[\w-]{4,30}$/, paypal: /^[A-Za-z0-9]{1,20}$/, upi: /^[\w.-]{2,60}@[A-Za-z0-9.-]{2,40}$/ };
-export const validPay = (kind, name) => PAY[kind].test(name);
+export const validPay = (kind, name) => fits(name, PAY[kind]);
 const checkPay = (pay) => Object.fromEntries(Object.entries(pay || {}).filter(([kind, name]) => Object.hasOwn(PAY, kind) && validPay(kind, name)));
 
 export function checkGroup(raw) {
