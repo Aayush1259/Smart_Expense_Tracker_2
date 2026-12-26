@@ -8,6 +8,7 @@ import { paceChart, readPace } from './charts.js';
 import { APPS, appsFor, cleanName } from './pay.js';
 import { qrSvg } from './qr.js';
 import { changes, merge, pack, unpack } from './invite.js';
+import { readReceipt, sampleReceipt, textFromFile } from './receipt.js';
 
 const $ = (selector) => document.querySelector(selector);
 const esc = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -122,6 +123,8 @@ const SCREENS = {
     const f = ui.form, g = formGroup();
     return `${top(f.id ? 'Change anything, then save' : g ? `Shared with ${esc(g.name)}` : 'Only yours', f.id ? 'Edit expense' : 'Add an expense')}
       <form data-form="add">
+      ${f.scan ? `<div class="message"${f.scan.sure === false ? ' data-check' : ''}>${f.scan.html}</div>` : ''}
+      ${f.id ? '' : `<div class="scan"><label class="small file" for="photo">${icon('camera')}Scan a receipt</label><input type="file" id="photo" accept="image/*,application/pdf">${state.sample ? '<button class="plain" type="button" data-act="sample-receipt">Use a sample receipt</button>' : ''}</div>`}
       ${field('what', 'What was it for?', f.what, 'maxlength="60"')}
       <label for="amount">Amount${state.currency === (g?.currency || state.currency) ? '' : ` in ${g.currency}`}</label>
       <div class="with"><input id="amount" inputmode="decimal" autocomplete="off" maxlength="60" value="${esc(f.amount)}"><button type="button" class="small" id="calc" data-act="calc" aria-expanded="${Boolean(f.pad)}" aria-label="Calculator">${icon('calc')}</button></div>
@@ -458,6 +461,25 @@ async function share(text, url) {
     else { await navigator.clipboard.writeText(url ? `${text} ${url}` : text); toast('Copied. Paste it into a message.'); }
   } catch (error) { if (error.name !== 'AbortError') toast('Could not share from this browser.'); }
 }
+async function scan(file) {
+  if (!file) return;
+  keepForm();
+  const mine = ui.form, tell = (html, sure) => { mine.scan = { html, sure }; if (ui.form === mine && ui.screen === 'add') draw(true); };
+  tell('Opening the reader. The first time takes a little longer…');
+  try {
+    const text = await textFromFile(file, (n) => { const el = $('.scan-bar i'); if (el) el.style.width = `${n * 100}%`; else { keepForm(); tell('Reading the receipt on this device…<span class="bar scan-bar"><i></i></span>'); } });
+    if (ui.form !== mine) return;
+    const got = readReceipt(text, { dayFirst: state.currency !== 'USD', today });
+    if (!got.cents && !got.store) throw new Error('No text could be read. Try a flatter photo in better light, or type it yourself.');
+    keepForm();
+    // Fill in the empty boxes, but never replace what the person typed.
+    const found = { what: got.store, amount: got.cents ? plain(got.cents) : '', date: got.date }, old = mine.found || { what: '', amount: '', date: today };
+    for (const key of Object.keys(found)) if (found[key] && mine[key] === old[key]) mine[key] = found[key];
+    mine.found = { ...old, ...found };
+    const check = [!got.cents && 'No amount was found, so type it.', got.cents && !got.sure && 'No line called “total” was found, so this is the biggest amount on it.', !got.date && 'No date was found, so it says today.'].filter(Boolean);
+    tell(`<b>Check these before saving.</b> The scan can make mistakes. ${check.join(' ')}<details><summary>See the text it read</summary><pre>${esc(text.trim().slice(0, 3000))}</pre></details>`, got.sure);
+  } catch (error) { keepForm(); tell(esc(error.message), false); }
+}
 
 const ACTIONS = {
   go: (b) => {
@@ -541,6 +563,7 @@ const ACTIONS = {
     ui.group = theirs.id;
     go('group');
   },
+  'sample-receipt': async () => scan(await sampleReceipt(today)),
   wipe() {
     if (!confirm('Delete every expense, group and budget on this device? This cannot be undone.')) return;
     forget();
@@ -580,6 +603,7 @@ document.addEventListener('change', async (event) => {
   if (id === 'fcategory' || id === 'fwhen') { ui[id === 'fwhen' ? 'when' : 'category'] = value; draw(true); }
   if (id === 'who') { ui.who = value; draw(true); }
   if (id === 'withpay') { ui.withPay = checked; makeLink(); draw(true); }
+  if (id === 'photo') scan(files[0]);
 });
 document.addEventListener('pointermove', readPace);
 document.addEventListener('pointerdown', readPace);
