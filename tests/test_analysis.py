@@ -1,0 +1,36 @@
+"""Press every analysis button once with sample data. The app shows a message instead of
+crashing, so a broken button is only found by looking for that message."""
+import logging
+from datetime import date, timedelta
+
+import pytest
+
+from expense_tracker import analytics_section
+from expense_tracker.analytics_section import AnalyticsFrame
+from expense_tracker.import_export import Import
+from expense_tracker.main import _generate_sample_dataset_csv
+
+BUTTONS = sorted(name for name in dir(AnalyticsFrame) if name.startswith("show_") and name != "show_analysis")
+
+
+@pytest.fixture
+def frame(fresh_db, tmp_path, monkeypatch, window):
+    for name in ("showinfo", "showwarning"):
+        monkeypatch.setattr(analytics_section.messagebox, name, lambda *a, **k: None)
+    monkeypatch.setattr(analytics_section.filedialog, "askopenfilename", lambda **k: "")
+    _generate_sample_dataset_csv(tmp_path / "sample.csv", months=14)
+    Import(fresh_db).from_csv(str(tmp_path / "sample.csv"))
+    result = AnalyticsFrame(window, fresh_db)
+    result.start_date.set_date(date.today() - timedelta(days=450))
+    result.errors = []
+    monkeypatch.setattr(analytics_section.messagebox, "showerror", lambda title, text: result.errors.append(text))
+    yield result
+    analytics_section.plt.close("all")
+
+
+def test_every_button_works(frame, caplog):
+    with caplog.at_level(logging.ERROR):
+        for name in BUTTONS:
+            getattr(frame, name)()
+    assert frame.errors == []
+    assert [r.getMessage() for r in caplog.records] == []

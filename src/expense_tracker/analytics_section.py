@@ -95,6 +95,7 @@ class AnalyticsFrame(ttk.Frame):
         """Initialize the AnalyticsFrame with modern theming and scrollable canvas."""
         super().__init__(parent, padding="0", *args, **kwargs)
         self.db = db
+        self.panel_badges = {}
         self.theme_manager = theme_manager or ThemeManager(ttk.Style(), "light")
         self.current_canvas: Optional[FigureCanvasTkAgg] = None
         self.current_figure: Optional[plt.Figure] = None

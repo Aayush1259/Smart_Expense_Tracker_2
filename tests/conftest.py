@@ -7,6 +7,8 @@ import pytest
 
 # Set before any app module is imported: modules read the data folder at import time.
 os.environ["EXPENSE_TRACKER_DATA_DIR"] = tempfile.mkdtemp(prefix="expense-tracker-tests-")
+# Draw charts without opening a window for each one.
+os.environ["MPLBACKEND"] = "Agg"
 
 
 @pytest.fixture(autouse=True)
