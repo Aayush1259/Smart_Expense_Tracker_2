@@ -30,3 +30,30 @@ def fresh_db(monkeypatch, tmp_path):
     yield db
     if db.conn:
         db.conn.close()
+
+
+@pytest.fixture
+def window(monkeypatch):
+    """A hidden app window. Dialogs and browser pages stay closed too, so tests never pop up."""
+    import tkinter as tk
+    import webbrowser
+
+    start = tk.Toplevel.__init__
+
+    def hidden(self, *args, **kwargs):
+        start(self, *args, **kwargs)
+        self.withdraw()
+
+    monkeypatch.setattr(tk.Toplevel, "__init__", hidden)
+    monkeypatch.setattr(tk.Misc, "grab_set", lambda self: None)
+    monkeypatch.setattr(webbrowser, "open", lambda *args, **kwargs: True)
+    for attempt in range(3):
+        try:
+            root = tk.Tk()
+            break
+        except tk.TclError:  # Windows can fail when many windows start at once
+            if attempt == 2:
+                raise
+    root.withdraw()
+    yield root
+    root.destroy()

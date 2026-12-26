@@ -60,30 +60,6 @@ class ToolTip:
             self.tip_window = None
 
 
-def toggle_theme(theme_manager: ThemeManager, current_theme: tk.StringVar, root: tk.Tk) -> None:
-    """
-    Toggle between Light and Dark themes for the application.
-    
-    Args:
-        theme_manager: ThemeManager instance
-        current_theme: StringVar tracking current theme
-        root: Root window to update colors
-    """
-    new_theme = "dark" if current_theme.get() == "light" else "light"
-    theme_manager.switch_theme(new_theme)
-    current_theme.set(new_theme)
-    
-    # Update window background
-    palette = theme_manager.current_palette
-    root.configure(bg=palette["bg_primary"])
-    
-    # Force redraw of all widgets
-    for widget in root.winfo_children():
-        widget.configure(bg=palette["bg_primary"])
-    
-    messagebox.showinfo("Theme", f"Switched to {new_theme.capitalize()} theme")
-
-
 def show_about() -> None:
     """
     Display an 'About' dialog with application details.
@@ -650,21 +626,23 @@ def show_quick_add_dialog(parent: tk.Tk, db: Database, entry_frame) -> None:
     dialog.bind("<Escape>", lambda e: dialog.destroy())
 
 
-def main() -> None:
-    """
-    Main function to initialize and run the Expense Tracker application.
-    """
-    root = tk.Tk()
-    root.title("Smart Expense Tracker")
-    root.geometry("1400x850")
-    root.minsize(1200, 700)
-    
-    # Initialize theme manager
+def build_window(root: tk.Tk, db: Database, theme_name: str = "light") -> None:
+    """Draw everything in the window. Called again when the theme or the data changes."""
+    for widget in root.winfo_children():
+        widget.destroy()
+
+    def redraw(theme: str = theme_name) -> None:
+        # Wait until the menu that was clicked has closed.
+        root.after_idle(lambda: build_window(root, db, theme))
+
+    def change_data(action) -> None:
+        action(db)
+        redraw()
+
     style = ttk.Style()
     style.theme_use("clam")
-    theme_manager = ThemeManager(style, "light")
-    current_theme = tk.StringVar(value="light")
-    
+    theme_manager = ThemeManager(style, theme_name)
+
     # Apply initial theme colors
     palette = theme_manager.current_palette
     root.configure(bg=palette["bg_primary"])
@@ -698,8 +676,8 @@ def main() -> None:
     # Data Menu: Import, Export, Backup, Restore
     data_menu = tk.Menu(menubar, tearoff=0, bg=palette["bg_secondary"], fg=palette["text_primary"],
                        activebackground=palette["primary"], activeforeground=palette["bg_primary"])
-    data_menu.add_command(label="Import Data", command=lambda: import_data(Database()))
-    data_menu.add_command(label="Load Sample Data", command=lambda: load_sample_data(Database()))
+    data_menu.add_command(label="Import Data", command=lambda: change_data(import_data))
+    data_menu.add_command(label="Load Sample Data", command=lambda: change_data(load_sample_data))
     data_menu.add_command(label="Export Data", command=export_data_menu)
     data_menu.add_command(label="Backup DB", command=backup_data)
     data_menu.add_command(label="Restore DB", command=restore_data)
@@ -716,7 +694,7 @@ def main() -> None:
     # View Menu
     view_menu = tk.Menu(menubar, tearoff=0, bg=palette["bg_secondary"], fg=palette["text_primary"],
                        activebackground=palette["primary"], activeforeground=palette["bg_primary"])
-    view_menu.add_command(label="Toggle Theme", command=lambda: toggle_theme(theme_manager, current_theme, root))
+    view_menu.add_command(label="Toggle Theme", command=lambda: redraw("dark" if theme_name == "light" else "light"))
     menubar.add_cascade(label="View", menu=view_menu)
     
     # Help Menu
@@ -730,8 +708,6 @@ def main() -> None:
     # Main content frame with modern padding
     main_frame = ttk.Frame(root, padding=ModernTheme.SPACING["lg"])
     main_frame.pack(fill=tk.BOTH, expand=True)
-    
-    db = Database()
     
     # Create left and right sections
     left_frame = ttk.Frame(main_frame)
@@ -769,7 +745,15 @@ def main() -> None:
     
     # Setup keyboard shortcuts
     setup_keyboard_shortcuts(root, entry_frame, db)
-    
+
+
+def main() -> None:
+    """Start the app."""
+    root = tk.Tk()
+    root.title("Smart Expense Tracker")
+    root.geometry("1400x850")
+    root.minsize(1200, 700)
+    build_window(root, Database())
     root.mainloop()
 
 
