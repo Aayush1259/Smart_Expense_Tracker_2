@@ -13,6 +13,7 @@ import pandas as pd
 import seaborn as sns
 from typing import Any, Tuple, Optional
 import logging
+from datetime import date, timedelta
 
 from .ml import (
     forecast_expenses_enhanced, forecast_expenses_daily_enhanced,
@@ -785,6 +786,7 @@ class AnalyticsFrame(ttk.Frame):
                 fg=palette["text_secondary"], bg=palette["bg_secondary"]).grid(row=0, column=0, padx=(0, 6), sticky="e")
         self.start_date = DateEntry(date_inputs, width=13, background=palette["bg_secondary"], 
                                     foreground=palette["text_primary"], date_pattern="yyyy-mm-dd")
+        self.start_date.set_date(date.today() - timedelta(days=365))
         self.start_date.grid(row=0, column=1, padx=(0, 20))
         
         tk.Label(date_inputs, text="To:", 

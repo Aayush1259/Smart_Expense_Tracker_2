@@ -10,6 +10,7 @@ from tkinter import ttk, messagebox, filedialog
 from tkcalendar import DateEntry
 from typing import Any
 import logging
+from datetime import date
 
 from .ml import categorize_expense
 from .receipt_capture import process_receipt
@@ -336,7 +337,7 @@ class ExpenseEntryFrame(ttk.Frame):
 
     def clear_fields(self) -> None:
         """Clear all input fields."""
-        self.date_var.set("")
+        self.date_entry.set_date(date.today())
         self.amount_entry.delete(0, tk.END)
         self.category_combo.set("")
         self.description_entry.delete(0, tk.END)
