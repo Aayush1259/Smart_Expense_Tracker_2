@@ -1,0 +1,23 @@
+{
+  "split": [
+    {"total": 1000, "how": "equal", "values": {"You": 1, "Mia": 1, "Leo": 1}, "shares": {"You": 334, "Mia": 333, "Leo": 333}},
+    {"total": 1000, "how": "equal", "values": {"You": 1, "Mia": 0, "Leo": 1}, "shares": {"You": 500, "Mia": 0, "Leo": 500}},
+    {"total": 1, "how": "equal", "values": {"You": 1, "Mia": 1}, "shares": {"You": 1, "Mia": 0}},
+    {"total": 9999, "how": "percent", "values": {"You": 5000, "Mia": 2500, "Leo": 2500}, "shares": {"You": 4999, "Mia": 2500, "Leo": 2500}},
+    {"total": 10000, "how": "shares", "values": {"You": 2, "Mia": 1}, "shares": {"You": 6667, "Mia": 3333}},
+    {"total": 5000, "how": "exact", "values": {"You": 1500, "Mia": 3500}, "shares": {"You": 1500, "Mia": 3500}}
+  ],
+  "refused": [
+    {"total": 1000, "how": "percent", "values": {"You": 5000, "Mia": 4000}},
+    {"total": 1000, "how": "exact", "values": {"You": 500, "Mia": 400}},
+    {"total": 1000, "how": "exact", "values": {"You": 1500, "Mia": -500}},
+    {"total": 0, "how": "equal", "values": {"You": 1}},
+    {"total": -5, "how": "equal", "values": {"You": 1}},
+    {"total": 1000, "how": "equal", "values": {"You": 0, "Mia": 0}}
+  ],
+  "settle": [
+    {"balances": {"You": 4000, "Mia": -1000, "Leo": -3000}, "payments": [["Leo", "You", 3000], ["Mia", "You", 1000]]},
+    {"balances": {"You": -500, "Mia": 500}, "payments": [["You", "Mia", 500]]},
+    {"balances": {"You": 0, "Mia": 0}, "payments": []}
+  ]
+}
