@@ -58,3 +58,14 @@ def test_chart_fits_and_is_not_flat(frame):
     chart = frame.current_canvas.get_tk_widget()
     assert chart.winfo_height() > 400
     assert chart.winfo_width() <= frame.winfo_width()
+
+
+def test_summary_shows_facts_and_no_score(frame):
+    frame.show_financial_health_card()
+    window = [w for w in frame.winfo_children() if w.winfo_class() == "Toplevel"][-1]
+    words, todo = [], [window]
+    while todo:
+        widget = todo.pop()
+        todo += widget.winfo_children()
+        words += [widget["text"]] if widget.winfo_class() == "Label" else []
+    assert "Biggest category" in words and "An average month" in words and not any("/100" in w for w in words)

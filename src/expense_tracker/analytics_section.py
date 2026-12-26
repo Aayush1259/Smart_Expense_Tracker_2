@@ -22,7 +22,7 @@ from .ml import (
     budget_levers, category_health_scores, what_if_projection,
     cashflow_calendar, refresh_insights_bundle, forecast_summary,
     mark_anomaly_expected, goals_projection, vendor_spike_alerts,
-    audit_receipt_fields, load_debts, save_debts, debt_helper_summary, compare_months,
+    audit_receipt_fields, load_debts, save_debts, debt_helper_summary, compare_months, average_month, finished_months,
     suggest_category_with_uncertainty, update_category_feedback
 )
 from .utils import parse_dates
@@ -2521,7 +2521,7 @@ class AnalyticsFrame(ttk.Frame):
             messagebox.showerror("Analytics Error", f"Error: {e}")
 
     def show_financial_health_card(self) -> None:
-        """Display comprehensive financial health score with metrics."""
+        """Show an average month in four facts. It gives no score, because a number can't judge a budget."""
         palette = self.theme_manager.current_palette
         
         try:
@@ -2531,7 +2531,7 @@ class AnalyticsFrame(ttk.Frame):
             
             # Create dialog
             top = tk.Toplevel(self)
-            top.title("💚 Financial Health Score")
+            top.title("Spending Summary")
             top.geometry("650x500")
             top.configure(bg=palette["bg_primary"])
             
@@ -2540,11 +2540,11 @@ class AnalyticsFrame(ttk.Frame):
             header.pack(fill=tk.X)
             header.pack_propagate(False)
             
-            tk.Label(header, text="💚 Financial Health Report", 
+            tk.Label(header, text="Spending Summary", 
                     font=("Segoe UI", 16, "bold"),
                     fg=palette["bg_primary"], bg=palette["success"]).pack(pady=(15, 5))
             
-            tk.Label(header, text="Comprehensive analysis of your spending patterns",
+            tk.Label(header, text="What an average month looks like",
                     font=("Segoe UI", 9), fg=palette["bg_primary"], 
                     bg=palette["success"]).pack()
             
@@ -2552,74 +2552,19 @@ class AnalyticsFrame(ttk.Frame):
             content = tk.Frame(top, bg=palette["bg_primary"])
             content.pack(fill=tk.BOTH, expand=True, padx=16, pady=16)
             
-            # Calculate health metrics
-            total_expenses = data['amount'].sum()
-            avg_daily = data.groupby('date')['amount'].sum().mean()
-            transaction_count = len(data)
-            
-            # Calculate overall score (0-100)
-            consistency_score = min(100, 100 - (data.groupby('date')['amount'].sum().std() / avg_daily * 10))
-            category_count = data['category'].nunique()
-            diversity_score = min(100, category_count * 12.5)
-            
-            try:
-                anomalies = detect_recent_anomalies(data)
-                anomaly_rate = len(anomalies) / transaction_count if transaction_count > 0 else 0
-                anomaly_score = max(0, 100 - (anomaly_rate * 500))
-            except:
-                anomaly_score = 80
-            
-            overall_score = (consistency_score + diversity_score + anomaly_score) / 3
-            
-            # Score card
-            score_card = tk.Frame(content, bg=palette["success"], bd=0)
-            score_card.pack(fill=tk.X, pady=(0, 16))
-            
-            tk.Label(score_card, text="Overall Health Score", font=("Segoe UI", 11, "bold"),
-                    fg=palette["bg_primary"], bg=palette["success"]).pack(pady=(12, 8))
-            
-            tk.Label(score_card, text=f"{overall_score:.0f}/100", 
-                    font=("Segoe UI", 28, "bold"),
-                    fg=palette["bg_primary"], bg=palette["success"]).pack(pady=8)
-            
-            # Rating text
-            if overall_score >= 80:
-                rating = "Excellent! 🌟"
-                rating_desc = "Well-balanced spending"
-            elif overall_score >= 60:
-                rating = "Good 👍"
-                rating_desc = "Managing well"
-            elif overall_score >= 40:
-                rating = "Fair ⚠️"
-                rating_desc = "Needs attention"
-            else:
-                rating = "Needs Improvement 📉"
-                rating_desc = "Review spending habits"
-            
-            tk.Label(score_card, text=rating, font=("Segoe UI", 14, "bold"),
-                    fg=palette["bg_primary"], bg=palette["success"]).pack(pady=(0, 4))
-            tk.Label(score_card, text=rating_desc, font=("Segoe UI", 9),
-                    fg=palette["bg_primary"], bg=palette["success"]).pack(pady=(0, 12))
-            
-            # Metrics grid
+            done = finished_months(data)
+            by_category = average_month(data).sort_values(ascending=False)
             metrics_frame = tk.Frame(content, bg=palette["bg_primary"])
             metrics_frame.pack(fill=tk.X, pady=(0, 16))
-            
-            row1 = tk.Frame(metrics_frame, bg=palette["bg_primary"])
-            row1.pack(fill=tk.X, pady=4)
-            
-            self._create_metric_card(row1, "Consistency", f"{consistency_score:.0f}/100", 
-                                    palette["info"], "left")
-            self._create_metric_card(row1, "Diversity", f"{diversity_score:.0f}/100", 
-                                    palette["warning"], "left")
-            
-            row2 = tk.Frame(metrics_frame, bg=palette["bg_primary"])
-            row2.pack(fill=tk.X, pady=4)
-            
-            self._create_metric_card(row2, "Control", f"{anomaly_score:.0f}/100", 
-                                    palette["danger"], "left")
-            self._create_metric_card(row2, "Avg Daily", f"₹{avg_daily:.0f}", 
-                                    palette["primary"], "left")
+            facts = [("An average month", f"₹{by_category.sum():,.0f}"), ("Biggest category", by_category.index[0]),
+                     ("Its share", f"{by_category.iloc[0] / by_category.sum():.0%}"), ("Unusually high, recently", str(len(detect_recent_anomalies(data))))]
+            for start, colors in ((0, ("info", "warning")), (2, ("danger", "primary"))):
+                row = tk.Frame(metrics_frame, bg=palette["bg_primary"])
+                row.pack(fill=tk.X, pady=4)
+                for (name, value), color in zip(facts[start:start + 2], colors):
+                    self._create_metric_card(row, name, value, palette[color], "left")
+            note = "The current month is not counted, because it is not over." if len(done) else "Only this month has expenses, so this is not a full month yet."
+            tk.Label(content, text=note, font=("Segoe UI", 9), fg=palette["text_secondary"], bg=palette["bg_primary"]).pack(pady=(0, 8))
             
             # Close button
             tk.Button(content, text="Close", command=top.destroy,
