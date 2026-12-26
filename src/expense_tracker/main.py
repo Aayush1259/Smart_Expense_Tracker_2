@@ -439,7 +439,7 @@ def setup_keyboard_shortcuts(root: tk.Tk, entry_frame, db: Database) -> None:
 
 def create_recent_expenses_widget(parent: tk.Widget, db: Database, palette: dict) -> tk.Frame:
     """
-    Create a widget showing the 5 most recent expenses.
+    Create a widget showing the 3 newest expenses.
     """
     widget = tk.Frame(parent, bg=palette["bg_secondary"], bd=0, relief="flat")
     
@@ -460,36 +460,17 @@ def create_recent_expenses_widget(parent: tk.Widget, db: Database, palette: dict
     
     # Get recent expenses
     try:
-        expenses = db.get_expenses()
-        recent = expenses[-5:][::-1] if expenses else []  # Last 5, reversed
-        
+        recent = sorted(db.get_expenses(), key=lambda row: (row[1], row[0]), reverse=True)[:3]
+
         if recent:
-            for idx, exp in enumerate(recent):
-                exp_id, exp_date, amount, category, description = exp
-                
-                item_frame = tk.Frame(content, bg=palette["bg_primary"], bd=0)
-                item_frame.pack(fill="x", pady=2)
-                
-                # Date and category
-                tk.Label(item_frame, text=f"{exp_date} | {category}", 
-                        font=("Segoe UI", 8, "bold"), 
-                        fg=palette["text_secondary"], 
-                        bg=palette["bg_primary"]).pack(anchor="w", padx=8, pady=(4, 0))
-                
-                # Amount and description
-                info_frame = tk.Frame(item_frame, bg=palette["bg_primary"])
-                info_frame.pack(fill="x", padx=8, pady=(0, 4))
-                
-                tk.Label(info_frame, text=f"₹{amount:.0f}", 
-                        font=("Segoe UI", 9, "bold"),
-                        fg=palette["success"], 
-                        bg=palette["bg_primary"]).pack(side="left")
-                
-                desc_text = description[:30] + "..." if len(description) > 30 else description
-                tk.Label(info_frame, text=desc_text, 
-                        font=("Segoe UI", 8),
-                        fg=palette["text_secondary"], 
-                        bg=palette["bg_primary"]).pack(side="left", padx=(8, 0))
+            for _, exp_date, amount, category, description in recent:
+                row = tk.Frame(content, bg=palette["bg_primary"])
+                row.pack(fill="x", pady=1)
+                text = description[:40] + "..." if len(description) > 40 else description
+                tk.Label(row, text=f"{exp_date}   {text or category}", font=("Segoe UI", 9),
+                         fg=palette["text_primary"], bg=palette["bg_primary"]).pack(side="left", padx=8)
+                tk.Label(row, text=f"₹{amount:,.0f}", font=("Segoe UI", 9, "bold"),
+                         fg=palette["text_primary"], bg=palette["bg_primary"]).pack(side="right", padx=8)
         else:
             tk.Label(content, text="No expenses yet\nAdd your first expense!", 
                     font=("Segoe UI", 9),
@@ -716,16 +697,21 @@ def build_window(root: tk.Tk, db: Database, theme_name: str = "light") -> None:
     right_frame = ttk.Frame(main_frame)
     right_frame.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True, padx=(ModernTheme.SPACING["lg"], 0))
     
-    # Import Expense Entry and Analytics Frames
-    entry_frame = ExpenseEntryFrame(left_frame, db, theme_manager)
+    recent_box = ttk.Frame(left_frame)
+    recent_box.pack(side=tk.BOTTOM, fill=tk.X, padx=4, pady=4)
+
+    def refresh() -> None:
+        for widget in recent_box.winfo_children():
+            widget.destroy()
+        create_recent_expenses_widget(recent_box, db, palette).pack(fill=tk.X)
+        analytics_frame.update_summary()
+
+    entry_frame = ExpenseEntryFrame(left_frame, db, theme_manager, on_change=refresh)
     entry_frame.pack(fill=tk.BOTH, expand=True, pady=(0, 8))
-    
-    # Add Recent Expenses widget
-    recent_widget = create_recent_expenses_widget(left_frame, db, palette)
-    recent_widget.pack(fill=tk.X, padx=4, pady=4)
-    
+
     analytics_frame = AnalyticsFrame(right_frame, db, theme_manager)
     analytics_frame.pack(fill=tk.BOTH, expand=True)
+    refresh()
     
     # Add Quick Add floating button to header
     quick_add_btn = tk.Button(

@@ -35,3 +35,11 @@ def test_theme_can_be_switched_and_switched_back(root, fresh_db):
     menu(root, "View").invoke(0)
     root.update()
     assert root["background"] == light
+
+
+def test_recent_expenses_shows_the_newest(root, fresh_db):
+    for day in range(1, 10):
+        fresh_db.insert_expense(f"2026-01-0{day}", 100 + day, "Food", f"meal {day}")
+    main.build_window(root, fresh_db)
+    shown = [w["text"] for w in every(root) if isinstance(w, tk.Label) and "meal" in w["text"]]
+    assert [text[-6:] for text in shown] == ["meal 9", "meal 8", "meal 7"]

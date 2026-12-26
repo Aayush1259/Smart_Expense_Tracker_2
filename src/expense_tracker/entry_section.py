@@ -22,7 +22,7 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s:%(mess
 
 
 class ExpenseEntryFrame(ttk.Frame):
-    def __init__(self, parent: tk.Widget, db: Any, theme_manager: ThemeManager = None, *args, **kwargs) -> None:
+    def __init__(self, parent: tk.Widget, db: Any, theme_manager: ThemeManager = None, *args, on_change=lambda: None, **kwargs) -> None:
         """
         Initialize the ExpenseEntryFrame with database reference and create UI widgets.
         
@@ -30,9 +30,11 @@ class ExpenseEntryFrame(ttk.Frame):
             parent: Parent widget
             db: Database instance
             theme_manager: ThemeManager for consistent styling
+            on_change: called after an expense is added, updated or deleted
         """
         super().__init__(parent, padding="10", *args, **kwargs)
         self.db = db
+        self.on_change = on_change
         self.theme_manager = theme_manager or ThemeManager(ttk.Style(), "light")
         self.validator = ExpenseValidator()
         self.currency_converter = CurrencyConverter()
@@ -84,7 +86,7 @@ class ExpenseEntryFrame(ttk.Frame):
         date_label = tk.Label(parent, text="Date:", font=fonts["label"], 
                              fg=palette["text_secondary"], bg=palette["bg_primary"])
         date_label.grid(row=1, column=0, sticky="w", padx=ModernTheme.SPACING["md"], 
-                       pady=ModernTheme.SPACING["md"])
+                       pady=ModernTheme.SPACING["sm"])
         self.date_var = tk.StringVar()
         self.date_entry = DateEntry(
             parent, textvariable=self.date_var, width=25,
@@ -92,78 +94,78 @@ class ExpenseEntryFrame(ttk.Frame):
             date_pattern="yyyy-mm-dd", font=fonts["input"]
         )
         self.date_entry.grid(row=1, column=1, padx=ModernTheme.SPACING["md"], 
-                           pady=ModernTheme.SPACING["md"], sticky="ew")
+                           pady=ModernTheme.SPACING["sm"], sticky="ew")
         
         # Category
         category_label = tk.Label(parent, text="Category:", font=fonts["label"],
                                  fg=palette["text_secondary"], bg=palette["bg_primary"])
         category_label.grid(row=2, column=0, sticky="w", padx=ModernTheme.SPACING["md"],
-                           pady=ModernTheme.SPACING["md"])
+                           pady=ModernTheme.SPACING["sm"])
         self.category_combo = ttk.Combobox(parent, width=27, state="readonly", font=fonts["input"])
         self.category_combo["values"] = [
             "Food", "Transport", "Housing", "Utilities",
             "Entertainment", "Healthcare", "Education", "Shopping", "Insurance", "Other"
         ]
         self.category_combo.grid(row=2, column=1, padx=ModernTheme.SPACING["md"],
-                                pady=ModernTheme.SPACING["md"], sticky="ew")
+                                pady=ModernTheme.SPACING["sm"], sticky="ew")
         
         # Amount
         amount_label = tk.Label(parent, text="Amount (₹):", font=fonts["label"],
                                fg=palette["text_secondary"], bg=palette["bg_primary"])
         amount_label.grid(row=3, column=0, sticky="w", padx=ModernTheme.SPACING["md"],
-                         pady=ModernTheme.SPACING["md"])
+                         pady=ModernTheme.SPACING["sm"])
         self.amount_entry = ttk.Entry(parent, width=27, font=fonts["input"])
         self.amount_entry.grid(row=3, column=1, padx=ModernTheme.SPACING["md"],
-                              pady=ModernTheme.SPACING["md"], sticky="ew")
+                              pady=ModernTheme.SPACING["sm"], sticky="ew")
         # Real-time validation
         self.amount_entry.bind("<KeyRelease>", lambda e: ValidationFeedback.validate_number(self.amount_entry, allow_negative=False, allow_decimal=True))
         amount_hint = tk.Label(parent, text="e.g., 150.50", font=fonts["body_sm"],
                               fg=palette["text_tertiary"], bg=palette["bg_primary"])
-        amount_hint.grid(row=3, column=2, padx=ModernTheme.SPACING["md"], pady=ModernTheme.SPACING["md"], sticky="w")
+        amount_hint.grid(row=3, column=2, padx=ModernTheme.SPACING["md"], pady=ModernTheme.SPACING["sm"], sticky="w")
         
         # Currency
         currency_label = tk.Label(parent, text="Currency:", font=fonts["label"],
                                  fg=palette["text_secondary"], bg=palette["bg_primary"])
         currency_label.grid(row=4, column=0, sticky="w", padx=ModernTheme.SPACING["md"],
-                           pady=ModernTheme.SPACING["md"])
+                           pady=ModernTheme.SPACING["sm"])
         self.currency_combo = ttk.Combobox(parent, width=27, state="readonly", font=fonts["input"])
         self.currency_combo["values"] = ["INR", "USD", "EUR", "GBP", "JPY", "AUD", "CAD"]
         self.currency_combo.set("INR")
         self.currency_combo.grid(row=4, column=1, padx=ModernTheme.SPACING["md"],
-                                pady=ModernTheme.SPACING["md"], sticky="ew")
+                                pady=ModernTheme.SPACING["sm"], sticky="ew")
         
         # Description
         desc_label = tk.Label(parent, text="Description:", font=fonts["label"],
                              fg=palette["text_secondary"], bg=palette["bg_primary"])
         desc_label.grid(row=5, column=0, sticky="w", padx=ModernTheme.SPACING["md"],
-                       pady=ModernTheme.SPACING["md"])
+                       pady=ModernTheme.SPACING["sm"])
         self.description_entry = ttk.Entry(parent, width=27, font=fonts["input"])
         self.description_entry.grid(row=5, column=1, padx=ModernTheme.SPACING["md"],
-                                   pady=ModernTheme.SPACING["md"], sticky="ew")
+                                   pady=ModernTheme.SPACING["sm"], sticky="ew")
         desc_hint = tk.Label(parent, text="Max 500 chars", font=fonts["body_sm"],
                             fg=palette["text_tertiary"], bg=palette["bg_primary"])
-        desc_hint.grid(row=5, column=2, padx=ModernTheme.SPACING["md"], pady=ModernTheme.SPACING["md"], sticky="w")
+        desc_hint.grid(row=5, column=2, padx=ModernTheme.SPACING["md"], pady=ModernTheme.SPACING["sm"], sticky="w")
         
         # Tags
         tags_label = tk.Label(parent, text="Tags (optional):", font=fonts["label"],
                              fg=palette["text_secondary"], bg=palette["bg_primary"])
         tags_label.grid(row=6, column=0, sticky="w", padx=ModernTheme.SPACING["md"],
-                       pady=ModernTheme.SPACING["md"])
+                       pady=ModernTheme.SPACING["sm"])
         self.tags_entry = ttk.Entry(parent, width=27, font=fonts["input"])
         self.tags_entry.grid(row=6, column=1, padx=ModernTheme.SPACING["md"],
-                            pady=ModernTheme.SPACING["md"], sticky="ew")
+                            pady=ModernTheme.SPACING["sm"], sticky="ew")
         tags_hint = tk.Label(parent, text="comma-separated", font=fonts["body_sm"],
                             fg=palette["text_tertiary"], bg=palette["bg_primary"])
-        tags_hint.grid(row=6, column=2, padx=ModernTheme.SPACING["md"], pady=ModernTheme.SPACING["md"], sticky="w")
+        tags_hint.grid(row=6, column=2, padx=ModernTheme.SPACING["md"], pady=ModernTheme.SPACING["sm"], sticky="w")
         
         # Status label
         self.status_label = tk.Label(parent, text="", fg=palette["success"],
                                     font=fonts["body_sm"], bg=palette["bg_primary"])
-        self.status_label.grid(row=7, column=0, columnspan=3, pady=ModernTheme.SPACING["lg"])
+        self.status_label.grid(row=7, column=0, columnspan=3, pady=ModernTheme.SPACING["sm"])
         
         # Buttons frame
         button_frame = tk.Frame(parent, bg=palette["bg_primary"])
-        button_frame.grid(row=8, column=0, columnspan=3, pady=ModernTheme.SPACING["xl"])
+        button_frame.grid(row=8, column=0, columnspan=3, pady=ModernTheme.SPACING["sm"])
         
         # Add button
         add_btn = ttk.Button(button_frame, text="Add Expense", command=self.add_expense)
@@ -318,6 +320,7 @@ class ExpenseEntryFrame(ttk.Frame):
                 self.toast.show(f"Added {category} ₹{amount}", duration=3000, toast_type="success")
                 self.clear_fields()
                 logging.info(f"Expense added: {category} ₹{amount}")
+                self.on_change()
                 # Auto-refresh views if they exist
                 try:
                     self.refresh_view()
@@ -472,6 +475,7 @@ class ExpenseEntryFrame(ttk.Frame):
                 messagebox.showinfo("Success", f"Expense {exp_id} updated successfully!")
                 self.update_id_entry.delete(0, tk.END)
                 logging.info(f"Expense {exp_id} updated")
+                self.on_change()
             else:
                 messagebox.showerror("Error", f"Failed to update expense {exp_id}.")
         except Exception as e:
@@ -500,6 +504,7 @@ class ExpenseEntryFrame(ttk.Frame):
                 messagebox.showinfo("Success", f"Expense {exp_id} deleted successfully!")
                 self.delete_id_entry.delete(0, tk.END)
                 logging.info(f"Expense {exp_id} deleted")
+                self.on_change()
             else:
                 messagebox.showerror("Error", f"Failed to delete expense {exp_id}.")
         except Exception as e:

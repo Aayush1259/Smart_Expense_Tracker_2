@@ -243,7 +243,7 @@ class ThemeManager:
         self.style.configure(
             "TEntry",
             font=fonts["input"],
-            padding=8,
+            padding=5,
             fieldbackground=palette["bg_secondary"],
             foreground=palette["text_primary"],
             borderwidth=1,
@@ -254,7 +254,7 @@ class ThemeManager:
         self.style.configure(
             "TCombobox",
             font=fonts["input"],
-            padding=8,
+            padding=5,
             fieldbackground=palette["bg_secondary"],
             foreground=palette["text_primary"],
             borderwidth=1,
@@ -309,7 +309,7 @@ class ThemeManager:
         self.style.configure(
             "TSpinbox",
             font=fonts["input"],
-            padding=8,
+            padding=5,
             fieldbackground=palette["bg_secondary"],
             foreground=palette["text_primary"],
             borderwidth=1,
