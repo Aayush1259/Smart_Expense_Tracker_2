@@ -100,3 +100,10 @@ def test_avalanche_costs_no_more_than_snowball():
 
 def test_a_debt_that_only_grows_is_never_cleared():
     assert ml.payoff_schedule([debt(10000, 36, 100)])["months"] is None
+
+
+def test_a_store_is_compared_with_the_month_before():
+    rows = [(d, 100, "Food", "cafe") for d in pd.date_range("2026-01-01", "2026-12-10")]
+    rows += [(d, 2000, "Housing", "rent") for d in pd.date_range("2026-01-01", "2026-12-01", freq="MS")]
+    stores = ml.vendor_insights(expenses(rows), date(2026, 12, 10))
+    assert {s["description"]: s["growth_pct"] for s in stores} == {"rent": 0, "cafe": 0}

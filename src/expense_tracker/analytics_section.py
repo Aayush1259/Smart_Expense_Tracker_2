@@ -1350,12 +1350,12 @@ class AnalyticsFrame(ttk.Frame):
             listbox.pack(fill=tk.BOTH, expand=True, padx=8, pady=8)
             scrollbar.config(command=listbox.yview)
             
-            listbox.insert(tk.END, "  Vendor Name                      Recent      Previous    Growth")
+            listbox.insert(tk.END, "  Vendor Name                      This month  Before      Growth")
             listbox.insert(tk.END, "  " + "─" * 70)
             
             for v in vendors:
-                growth = "∞" if v['prev_total'] == 0 else f"{v['growth_pct']:>6.1f}%"
-                emoji = "📈" if v.get('growth_pct', 0) > 20 else "📊" if v.get('growth_pct', 0) > 0 else "📉"
+                growth = "     -" if v['prev_total'] == 0 else f"{v['growth_pct']:>6.1f}%"
+                emoji = "📈" if v['prev_total'] and v['growth_pct'] > 20 else "📊" if v.get('growth_pct', 0) > 0 else "📉"
                 listbox.insert(tk.END, 
                     f"{emoji} {v['description']:30s} ₹{v['recent_total']:>8,.0f}  ₹{v['prev_total']:>8,.0f}  {growth}")
                     

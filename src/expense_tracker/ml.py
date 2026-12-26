@@ -389,16 +389,16 @@ def detect_subscriptions(data: pd.DataFrame) -> List[Dict[str, any]]:
         return []
 
 
-def vendor_insights(data: pd.DataFrame) -> List[Dict[str, any]]:
-    """Return top vendors with growth info."""
+def vendor_insights(data: pd.DataFrame, today: Optional[date] = None) -> List[Dict[str, any]]:
+    """The five biggest stores of the newest month, compared with the same days of the month before."""
     try:
         if not _validate_dataframe(data, min_rows=1, required_columns=['date', 'amount', 'description']):
             return []
-        df = parse_dates(data.copy(), "date")
-        df["desc"] = df["description"].fillna("").str.lower().str.slice(0, 80)
-        cutoff = df["date"].max() - pd.Timedelta(days=30)
-        recent = df[df["date"] >= cutoff]
-        prior = df[df["date"] < cutoff]
+        df = data.assign(desc=data["description"].fillna("").str.lower().str.slice(0, 80))
+        pair = compare_months(df, today)
+        if pair is None:
+            return []
+        recent, prior, _ = pair
         recent_sum = recent.groupby("desc")["amount"].sum()
         prior_sum = prior.groupby("desc")["amount"].sum()
         rows = []
