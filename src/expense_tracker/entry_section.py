@@ -425,8 +425,20 @@ class ExpenseEntryFrame(ttk.Frame):
             messagebox.showerror("Error", f"Search failed: {e}")
 
     def load_expense_for_update(self) -> None:
-        """Load expense data for updating (placeholder for future implementation)."""
-        messagebox.showinfo("Update Expense", "Load functionality to be implemented.")
+        """Copy a saved expense into the form, so it can be changed."""
+        number = self.update_id_entry.get().strip()
+        row = next((r for r in self.db.get_expenses() if str(r[0]) == number), None)
+        if row is None:
+            messagebox.showerror("Update Expense", f"No expense with ID {number or '(empty)'}.")
+            return
+        _, day, amount, category, description = row
+        self.clear_fields()
+        self.date_entry.set_date(date.fromisoformat(day))
+        self.amount_entry.insert(0, f"{amount:.2f}")
+        self.category_combo.set(category)
+        self.description_entry.insert(0, description)
+        self.notebook.select(0)
+        messagebox.showinfo("Update Expense", "Change it here, then press Update in the Search & Manage tab.")
 
     def update_expense(self) -> None:
         """Update an existing expense record."""
