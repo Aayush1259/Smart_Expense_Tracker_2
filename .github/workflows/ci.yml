@@ -19,12 +19,17 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - name: Install
         run: pip install -r requirements-dev.txt pip-audit
       - name: Lint
         run: ruff check .
       - name: Tests (no network; temporary data folder)
         run: xvfb-run -a pytest -q
+      - name: Web app tests
+        run: node --test "tests/*.test.mjs"
       - name: Dependency audit
         run: pip-audit -r requirements.txt
       - name: Secret scan

@@ -1,0 +1,408 @@
+import { balances, categoryChances, CURRENCIES, forecast, isUnusuallyHigh, money, plain, readAmount, settleUp, split, toCents, usualAmount } from './logic.js';
+import { CATEGORIES, checkState, emptyState, forget, load, newId, save, validPay } from './store.js';
+import { iso, sampleState } from './sample.js';
+import { bars, monthChart } from './charts.js';
+import { icon, tile } from './icons.js';
+
+const $ = (selector) => document.querySelector(selector);
+const esc = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const demo = new URLSearchParams(location.search).has('demo'); // the simulator never saves
+const METHODS = { equal: 'Equal', exact: 'Amounts', percent: 'Percent', shares: 'Shares' };
+const HELP = { equal: 'Untick anyone who was not part of it.', exact: 'Type what each person owes.', percent: 'Must add up to 100.', shares: '2 shares pays double.' };
+const now = new Date(), today = iso(now), month = today.slice(0, 7);
+const monthStart = (back) => new Date(now.getFullYear(), now.getMonth() - back, 1);
+const monthKey = (back) => iso(monthStart(back)).slice(0, 7);
+const monthName = (back, style = 'short') => monthStart(back).toLocaleDateString('en-US', { month: style });
+const shortDate = (text) => new Date(`${text}T12:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(text.slice(0, 4) !== today.slice(0, 4) && { year: 'numeric' }) });
+
+let model, state, before = null;
+const ui = { screen: 'home', group: null, form: null, message: '', back: 0, query: '', category: '', when: '' };
+
+// ---- Reading the data ----
+const live = (list) => list.filter((x) => !x.deleted);
+const group = () => state.groups.find((g) => g.id === ui.group);
+const inUse = (g, id) => live(g.expenses).some((e) => e.paidBy === id || e.shares[id]) || live(g.payments).some((p) => p.from === id || p.to === id);
+const peopleOf = (g) => g.people.filter((p) => !p.deleted || inUse(g, p.id));
+const nameOf = (g, id) => (id === g.me ? 'You' : g.people.find((p) => p.id === id).name);
+const groupBalances = (g) => balances(g.people.map((p) => p.id), live(g.expenses), live(g.payments).map((p) => [p.from, p.to, p.cents]));
+/** Your own expenses, plus your share of every group expense in the same currency. */
+const spending = () => [...state.expenses, ...state.groups.filter((g) => g.currency === state.currency).flatMap((g) => live(g.expenses).filter((e) => e.shares[g.me]).map((e) => ({ ...e, cents: e.shares[g.me], group: g })))]
+  .sort((a, b) => b.date.localeCompare(a.date));
+const total = (list) => list.reduce((sum, e) => sum + e.cents, 0);
+const inMonth = (back) => spending().filter((e) => e.date.startsWith(monthKey(back)));
+const cash = (cents) => money(cents, state.currency);
+const guess = (text) => (model && text.trim() ? categoryChances(model, text)[0] : null);
+
+function nextBill(bill) {
+  const next = bill.paidMonth === month ? -1 : 0, start = monthStart(next);
+  const last = new Date(start.getFullYear(), start.getMonth() + 1, 0).getDate(); // the 31st becomes the 28th in February
+  return iso(new Date(start.getFullYear(), start.getMonth(), Math.min(bill.day, last)));
+}
+const daysTo = (date) => Math.round((Date.parse(date) - Date.parse(today)) / 864e5);
+const dueText = (n) => (n < 0 ? `${-n} days late` : n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`);
+
+// ---- Pieces of a screen ----
+const options = (list, chosen) => list.map(([value, text]) => `<option value="${esc(value)}"${value === chosen ? ' selected' : ''}>${esc(text)}</option>`).join('');
+const top = (small, big, after = '', back) => `<div class="top">${back ? `<button class="back" data-act="go" data-to="${back[0]}">${icon('back')}${esc(back[1])}</button>` : ''}${ui.screen === 'home' ? `<button class="gear" data-act="go" data-to="settings" aria-label="Settings">${icon('settings')}</button>` : ''}<p>${small}</p><h1>${big}</h1>${after && `<p>${after}</p>`}</div>`;
+const card = (html) => `<div class="card">${html}</div>`;
+const COLORS = 6;
+const avatar = (g, id) => `<span class="face c${g.people.findIndex((p) => p.id === id) % COLORS}" aria-hidden="true">${esc([...(id === g.me ? 'You' : nameOf(g, id))][0].toUpperCase())}</span>`;
+const field = (id, label, value = '', extra = '') => `<label for="${id}">${label}</label><input id="${id}" autocomplete="off" value="${esc(value)}" ${extra}>`;
+const owed = (cents, g) => cents > 0 ? `<span class="good">you are owed ${money(cents, g.currency)}</span>` : cents < 0 ? `<span class="bad">you owe ${money(-cents, g.currency)}</span>` : '<span>settled up</span>';
+const row = (e) => `<div class="row">${tile(e.category)}<span>${esc(e.text)}<small>${esc(e.category)}, ${shortDate(e.date)}${e.group ? `, ${esc(e.group.name)}` : ''}</small></span><span>${cash(e.cents)}</span></div>`;
+const groupRow = (g, e) => {
+  const inside = `${tile(e.category)}<span>${esc(e.text)}<small>${esc(nameOf(g, e.paidBy))} paid, ${shortDate(e.date)}</small></span><span>${money(e.cents, g.currency)}<small>your share ${money(e.shares[g.me] || 0, g.currency)}</small></span>`;
+  return `<div class="row">${inside}</div>`;
+};
+
+// ---- The add and edit form ----
+const usualSplit = (g) => (g?.last && peopleOf(g).every((p) => p.id in g.last.values) ? g.last : null);
+function newForm(where = '') {
+  const g = state.groups.find((x) => x.id === where), last = usualSplit(g);
+  return { id: null, what: '', amount: '', date: today, category: '', where, paid: g?.me, how: last?.how || 'equal', values: last ? typedValues(last.how, last.values) : {} };
+}
+const typedValues = (how, values) => Object.fromEntries(Object.entries(values).map(([p, n]) => [p, how === 'exact' || how === 'percent' ? String(n / 100) : String(n)]));
+const formGroup = () => state.groups.find((g) => g.id === ui.form.where);
+
+/** What everyone owes with the numbers typed so far. */
+function splitNow(f = ui.form) {
+  const g = state.groups.find((x) => x.id === f.where), cents = readAmount(f.amount), values = {};
+  for (const p of peopleOf(g)) {
+    const typed = (f.values[p.id] ?? (f.how === 'equal' || f.how === 'shares' ? '1' : '0')).trim() || '0';
+    if (f.how === 'exact' || f.how === 'percent') values[p.id] = toCents(typed);
+    else if (/^\d{1,4}$/.test(typed)) values[p.id] = Number(typed);
+    else throw new Error('Shares must be whole numbers.');
+  }
+  const used = Object.values(values).reduce((a, b) => a + b, 0);
+  const left = f.how === 'exact' ? cents - used : f.how === 'percent' ? 10000 - used : 0;
+  return { cents, values, left, shares: left ? null : split(cents, f.how, values) };
+}
+/** Going to another way of splitting keeps the same result, so there is less to type. */
+function changeHow(how) {
+  const f = ui.form;
+  let shares = null;
+  try { ({ shares } = splitNow()); } catch { /* nothing to keep yet */ }
+  f.how = how;
+  const g = formGroup(), ids = peopleOf(g).map((p) => p.id);
+  if (how === 'exact') f.values = shares ? typedValues('exact', shares) : {};
+  else if (how === 'percent') f.values = typedValues('percent', split(10000, 'shares', shares && Object.values(shares).some(Boolean) ? shares : Object.fromEntries(ids.map((p) => [p, 1]))));
+  else f.values = shares ? Object.fromEntries(ids.map((p) => [p, shares[p] ? '1' : '0'])) : {};
+}
+const PAD = ['7', '8', '9', '÷', '4', '5', '6', '×', '1', '2', '3', '−', '0', '.', '%', '+', '(', ')', '⌫'];
+
+function splitFields(f, g) {
+  return `<label for="paid">Paid by</label><select id="paid">${options(peopleOf(g).map((p) => [p.id, nameOf(g, p.id)]), f.paid || g.me)}</select>
+    <p class="label" id="how">How to split</p><div class="seg" role="group" aria-labelledby="how">${Object.entries(METHODS).map(([id, name]) => `<button type="button" id="how-${id}" data-act="how" data-how="${id}" aria-pressed="${f.how === id}">${name}</button>`).join('')}</div>
+    <p class="hint">${HELP[f.how]}</p>
+    ${peopleOf(g).map((p, i) => `<label class="person" for="v${i}">${avatar(g, p.id)}<span>${esc(nameOf(g, p.id))}<small data-cents="${p.id}"></small></span>${f.how === 'equal'
+      ? `<input type="checkbox" id="v${i}" data-person="${p.id}"${f.values[p.id] === '0' ? '' : ' checked'}>`
+      : `<input id="v${i}" inputmode="${f.how === 'shares' ? 'numeric' : 'decimal'}" autocomplete="off" maxlength="10" data-person="${p.id}" value="${esc(f.values[p.id] ?? (f.how === 'shares' ? '1' : '0'))}">`}</label>`).join('')}
+    <p class="left" id="left" role="status"></p>`;
+}
+
+const SCREENS = {
+  home() {
+    const sums = {}, list = spending();
+    for (const g of state.groups) sums[g.currency] = (sums[g.currency] || 0) + groupBalances(g)[g.me];
+    const owes = Object.entries(sums).filter(([, n]) => n).map(([c, n]) => (n > 0 ? `are owed ${money(n, c)}` : `owe ${money(-n, c)}`)), others = Object.keys(sums).filter((c) => c !== state.currency);
+    const bills = state.bills.map((b) => ({ ...b, days: daysTo(nextBill(b)) })).filter((b) => b.days <= 10).sort((a, b) => a.days - b.days);
+    return `${top(`Spent in ${monthName(0, 'long')}`, cash(total(inMonth(0))), state.groups.length ? `${owes.length ? `You ${owes.join(' and ')} in your groups` : 'You are settled up with everyone'}${others.length ? `. The total above leaves out groups in ${others.join(' and ')}` : ''}` : '')}
+      ${bills.length ? `<h2>Coming up</h2>${card(bills.map((b) => `<div class="row">${tile(b.category)}<span>${esc(b.name)}<small>${dueText(b.days)}, ${cash(b.cents)}</small></span><button class="small" data-act="bill" data-id="${b.id}">Mark as paid</button></div>`).join(''))}` : ''}
+      <h2>Latest expenses</h2>${card(list.slice(0, 7).map(row).join('') || '<p>Nothing yet. Add your first expense, or make a group to share costs.</p>')}
+      ${list.length ? '' : '<button class="main" data-act="go" data-to="add">Add an expense</button>'}`;
+  },
+  add() {
+    ui.form ??= newForm();
+    const f = ui.form, g = formGroup();
+    return `${top(f.id ? 'Change anything, then save' : g ? `Shared with ${esc(g.name)}` : 'Only yours', f.id ? 'Edit expense' : 'Add an expense')}
+      <form data-form="add">
+      ${field('what', 'What was it for?', f.what, 'maxlength="60"')}
+      <label for="amount">Amount${state.currency === (g?.currency || state.currency) ? '' : ` in ${g.currency}`}</label>
+      <input id="amount" inputmode="decimal" autocomplete="off" maxlength="12" value="${esc(f.amount)}">
+      <div class="pair"><div>${field('date', 'Date', f.date, 'type="date" required')}</div>
+      <div><label for="where">Who shares it</label><select id="where">${options([['', 'Only me'], ...state.groups.map((x) => [x.id, x.name])], f.where)}</select></div></div>
+      ${g ? splitFields(f, g) : ''}
+      <label for="category">Category</label><select id="category">${options([['', 'Suggest one for me'], ...CATEGORIES.map((c) => [c, c])], f.category)}</select>
+      <p class="hint" id="guess" role="status"></p>
+      ${ui.message}<button class="main">${f.id ? 'Save changes' : 'Save expense'}</button></form>
+      `;
+  },
+  groups() {
+    return `${top('Shared with other people', 'Groups')}${card(state.groups.map((g) =>
+      `<button class="row" data-act="open" data-id="${g.id}"><span class="faces">${peopleOf(g).slice(0, 3).map((p) => avatar(g, p.id)).join('')}</span><span>${esc(g.name)}<small>${peopleOf(g).map((p) => esc(nameOf(g, p.id))).join(', ')}</small></span>${owed(groupBalances(g)[g.me], g)}</button>`).join('') || '<p>No groups yet. Make one for a trip, a home or a dinner.</p>')}
+      ${ui.message}
+      <h2>New group</h2><form data-form="group">${field('gname', 'Name', '', 'maxlength="40" placeholder="Lake trip"')}${field('gpeople', 'Other people, with a comma between names', '', 'maxlength="300" placeholder="Mia, Leo"')}
+      <p class="hint">They don’t need an account.</p>
+      <label for="gcurrency">Currency</label><select id="gcurrency">${options(CURRENCIES.map((c) => [c, c]), state.currency)}</select><button class="main">Make group</button></form>`;
+  },
+  group() {
+    const g = group(), b = groupBalances(g), pay = settleUp(b).sort((x, y) => y.includes(g.me) - x.includes(g.me)), list = live(g.expenses).sort((x, y) => y.date.localeCompare(x.date));
+    return `${top('', esc(g.name), b[g.me] > 0 ? `You are owed ${money(b[g.me], g.currency)}` : b[g.me] < 0 ? `You owe ${money(-b[g.me], g.currency)}` : 'You are settled up', ['groups', 'All groups'])}
+      ${ui.message}<div class="actions"><button class="main" data-act="share">Add an expense</button>
+      </div>
+      <h2>To settle up</h2><div class="card">${pay.map(([from, to, cents]) => `<div class="row">${avatar(g, from)}<span>${esc(nameOf(g, from))} ${from === g.me ? 'pay' : 'pays'} ${to === g.me ? 'you' : esc(nameOf(g, to))}<small>${money(cents, g.currency)}</small></span>
+        <button class="small" data-act="settle" data-from="${from}" data-to="${to}" data-cents="${cents}">Mark as paid</button></div>`).join('') || '<p>Everyone is settled up.</p>'}
+      </div><h2>Shared expenses</h2>${card(list.map((e) => groupRow(g, e)).join('') || '<p>Nothing yet.</p>')}
+      ${live(g.payments).length ? `<h2>Payments</h2>${card(live(g.payments).map((p) => `<div class="row">${avatar(g, p.from)}<span>${esc(nameOf(g, p.from))} paid ${p.to === g.me ? 'you' : esc(nameOf(g, p.to))}<small>${shortDate(p.date)}, ${money(p.cents, g.currency)}</small></span><button class="small" data-act="unpay" data-id="${p.id}">Remove</button></div>`).join(''))}` : ''}
+      <h2>People</h2><div class="card">${peopleOf(g).map((p) => `<div class="row">${avatar(g, p.id)}<span>${esc(nameOf(g, p.id))}</span>${inUse(g, p.id) || p.id === g.me ? '' : `<button class="small" data-act="leave" data-id="${p.id}">Remove</button>`}</div>`).join('')}
+      <form data-form="person"><div class="with">${`<input id="pname" autocomplete="off" maxlength="40" placeholder="Name" aria-label="Name of a new person">`}<button class="small">Add person</button></div></form></div>
+      <button class="plain bad" data-act="drop">Delete this group</button>`;
+  },
+  budget() {
+    const spent = (c) => total(inMonth(0).filter((e) => e.category === c));
+    return `${top(monthName(0, 'long'), 'Budgets')}${card(Object.entries(state.budgets).map(([c, budget]) => {
+      const s = spent(c), left = budget - s;
+      return `<div class="budget"><div>${tile(c)}<span>${c}<small>${cash(s)} of ${cash(budget)}</small></span><span class="${left < 0 ? 'bad' : ''}">${left < 0 ? `${cash(-left)} over` : `${cash(left)} left`}</span></div><div class="bar${left < 0 ? ' over' : ''}"><i style="width:${Math.min(100, (s / budget) * 100)}%"></i></div><button class="plain" data-act="unbudget" data-name="${c}" aria-label="Remove the ${c} budget">Remove</button></div>`;
+    }).join('') || '<p>Set a limit for a category and the app shows what is left.</p>')}
+      ${ui.message}<h2>Set a budget</h2><form data-form="budget"><div class="pair"><div><label for="bcat">Category</label><select id="bcat">${options(CATEGORIES.map((c) => [c, c]), 'Food')}</select></div><div>${field('bamount', 'Each month', '', 'inputmode="decimal" maxlength="12"')}</div></div><button class="main">Save budget</button></form>
+      <h2>Bills that repeat</h2>${card(state.bills.map((b) => `<div class="row">${tile(b.category)}<span>${esc(b.name)}<small>${cash(b.cents)}, next on ${shortDate(nextBill(b))}</small></span><button class="small" data-act="unbill" data-id="${b.id}">Remove</button></div>`).join('') || '<p>Add rent, phone or a subscription.</p>')}
+      <form data-form="bill">${field('billname', 'Name', '', 'maxlength="40"')}<div class="pair"><div>${field('billamount', 'Amount', '', 'inputmode="decimal" maxlength="12"')}</div><div>${field('billday', 'Day of the month', '', 'inputmode="numeric" maxlength="2"')}</div></div>
+      <label for="billcat">Category</label><select id="billcat">${options(CATEGORIES.map((c) => [c, c]), 'Utilities')}</select><button class="main">Add bill</button></form>`;
+  },
+  insights() {
+    const all = spending();
+    if (!all.length) return `${top('Insights', 'Nothing to show yet')}<p>Add a few expenses and the charts appear here.</p>`;
+    const first = all.at(-1).date.slice(0, 7), backs = [8, 7, 6, 5, 4, 3, 2, 1].filter((b) => monthKey(b) >= first), past = backs.map((b) => total(inMonth(b))), f = forecast(past);
+    const months = [...backs, 0].map((b) => ({ back: b, name: monthName(b, 'long'), short: monthName(b), cents: total(inMonth(b)) }));
+    if (f) months.push({ back: 0, name: monthName(0, 'long'), short: 'forecast', cents: Math.round(f.amount), forecast: true });
+    const chosen = inMonth(ui.back), parts = CATEGORIES.map((c) => ({ name: c, cents: total(chosen.filter((e) => e.category === c)) })).filter((c) => c.cents).sort((a, b) => b.cents - a.cents), sum = total(chosen);
+    return `${top(`Spent in ${monthName(ui.back, 'long')}`, cash(sum), ui.back ? '' : f && sum > f.amount ? `Already more than the ${cash(Math.round(f.amount))} forecast for the whole month` : f ? `Forecast for the whole month: ${cash(Math.round(f.amount))}, usually off by ${cash(Math.round(Math.min(f.trendError, f.lastError)))}` : `The forecast starts after 6 finished months. You have ${past.length}.`)}
+      <div class="card"><h3>Month by month</h3>${monthChart(months, ui.back, state.currency)}</div>
+      ${parts.length ? `<div class="card"><h3>${parts[0].name} was the biggest part of ${monthName(ui.back, 'long')}: ${Math.round((parts[0].cents / sum) * 100)}%</h3>${bars(parts, state.currency, 'behind')}</div>` : '<p>Nothing in this month.</p>'}
+      <details><summary>See the numbers in a table</summary><table><thead><tr><th>Month</th><th>Spent</th></tr></thead><tbody>${months.map((m) => `<tr><td>${m.name}${m.forecast ? ', forecast' : ''}</td><td>${cash(m.cents)}</td></tr>`).join('')}</tbody></table></details>`;
+  },
+  settings() {
+    return `${top('Saved only on this device', 'Settings', '', ['home', 'Home'])}${ui.message}
+      <label for="currency">Your currency</label><select id="currency">${options(CURRENCIES.map((c) => [c, c]), state.currency)}</select><p class="hint">This changes the sign only. It does not convert amounts.</p>
+      ${state.sample ? '' : '<h2>Start again</h2><button class="small" data-act="wipe">Delete everything</button>'}
+      <p class="hint"><a href="https://github.com/Aayush1259/Smart_Expense_Tracker_2" target="_blank" rel="noopener">See the code</a></p>`;
+  },
+};
+
+// ---- Drawing and saving ----
+const TABS = [['home', 'Home'], ['groups', 'Groups'], ['add', 'Add'], ['budget', 'Budget'], ['insights', 'Insights']];
+const TOUR = '';
+const PARENT = { group: 'groups', why: 'groups', pay: 'groups', invite: 'groups', find: 'home', settings: 'home' };
+
+function draw(keepScroll) {
+  const screen = $('#screen'), scroll = screen.scrollTop, focused = document.activeElement?.id;
+  $('#banner').innerHTML = state.sample && !demo ? `<span>Sample data. Try anything.${TOUR}</span><button class="small" data-act="own">Start my own</button>` : '';
+  screen.innerHTML = SCREENS[ui.screen]();
+  screen.scrollTop = keepScroll ? scroll : 0;
+  if (keepScroll && focused) document.getElementById(focused)?.focus({ preventScroll: true });
+  const current = PARENT[ui.screen] || ui.screen;
+  $('#tabs').innerHTML = TABS.map(([id, text]) => `<button type="button" data-act="go" data-to="${id}"${id === current ? ' aria-current="page"' : ''}>${icon(id)}<span>${text}</span></button>`).join('');
+  if (ui.screen === 'add') update();
+}
+function go(screen) {
+  Object.assign(ui, { screen, message: '' });
+  if (screen === 'insights') ui.back = 0;
+  draw();
+}
+const say = (html, bad) => { ui.message = `<div class="message${bad ? ' bad' : ''}" role="status">${html}</div>`; draw(true); $('#screen .message:last-of-type')?.scrollIntoView({ block: 'nearest' }); };
+let toastTimer;
+function toast(text, undo) {
+  $('#toast').innerHTML = `<span>${esc(text)}</span>${undo ? '<button class="small" data-act="undo">Undo</button>' : ''}`;
+  $('#toast').hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $('#toast').hidden = true; }, 8000);
+}
+function store() {
+  if (demo || state.sample) return;
+  try { save(state); } catch { toast('This browser could not save. Its storage may be full or turned off.'); }
+}
+/** Every change goes through here, so every change can be undone and is saved. */
+function change(what, text) {
+  before = JSON.stringify(state);
+  what();
+  try { checkState(state); } catch { // what can't be opened again must not be saved
+    state = JSON.parse(before);
+    before = null;
+    throw new Error('That is more than this app can save, so nothing was changed.');
+  }
+  store();
+  if (text) toast(text, true);
+}
+
+/** Updates the small live texts while typing, without drawing the whole screen again. */
+function update() {
+  const f = ui.form, set = (selector, text) => { const el = $(selector); if (el) el.textContent = text; };
+  const best = guess(f.what);
+  set('#guess', f.category || !best ? '' : best.chance >= model.minConfidence ? `Suggested: ${best.name}, ${Math.round(best.chance * 100)}% sure` : 'Not sure about this one. Please choose.');
+  const g = formGroup();
+  if (!g) return;
+  try {
+    const { shares, left, cents } = splitNow();
+    for (const el of document.querySelectorAll('[data-cents]')) el.textContent = shares ? money(shares[el.dataset.cents] || 0, g.currency) : '';
+    const amount = f.how === 'percent' ? `${Math.abs(left) / 100}%` : money(Math.abs(left), g.currency);
+    set('#left', left > 0 ? `${amount} left to give out` : left < 0 ? `${amount} too much` : `Adds up to ${money(cents, g.currency)}`);
+    $('#left').classList.toggle('bad', left !== 0);
+  } catch (error) {
+    document.querySelectorAll('[data-cents]').forEach((el) => { el.textContent = ''; });
+    set('#left', f.amount.trim() ? error.message : '');
+  }
+}
+function keepForm() {
+  if (ui.screen !== 'add' || !$('#what')) return;
+  for (const id of ['what', 'amount', 'date', 'category', 'paid']) if ($(`#${id}`)) ui.form[id] = $(`#${id}`).value;
+  document.querySelectorAll('[data-person]').forEach((i) => { ui.form.values[i.dataset.person] = i.type === 'checkbox' ? (i.checked ? '1' : '0') : i.value; });
+  if (!ui.form.id) { state.draft = { ...ui.form, scan: undefined }; store(); }
+}
+const clearForm = () => { ui.form = null; state.draft = null; };
+
+function saveExpense(sure) {
+  const f = ui.form, g = formGroup(), text = f.what.trim(), cents = readAmount(f.amount);
+  if (!text) throw new Error('Enter what it was for.');
+  if (!/^\d{4}-\d\d-\d\d$/.test(f.date)) throw new Error('Choose a date.');
+  const best = guess(text), category = f.category || (best && best.chance >= model.minConfidence ? best.name : null);
+  if (!category) return say('Please choose a category for this one.', true);
+  let shared = null;
+  if (g) {
+    const now = splitNow();
+    if (!now.shares) throw new Error($('#left').textContent);
+    shared = { paidBy: f.paid || g.me, how: f.how, values: now.values, shares: now.shares, edited: Date.now() };
+  }
+  const mine = g ? shared.shares[g.me] : cents, past = spending().filter((e) => e.category === category && e.id !== f.id).map((e) => e.cents);
+  if (!sure && mine && (!g || g.currency === state.currency) && isUnusuallyHigh(mine, past)) {
+    return say(`${cash(mine)} is much higher than your usual ${category} expense, about ${cash(Math.round(usualAmount(past)))}. Is it right?<br><button class="small" type="button" data-act="fix">Fix the amount</button><button class="small" type="button" data-act="keep">It is right</button>`, true);
+  }
+  const expense = { id: f.id || newId(), date: f.date, text, category, cents };
+  change(() => {
+    if (f.id) remove(f.id, f.from, f.where);
+    if (g) {
+      g.expenses = [...g.expenses.filter((e) => e.id !== expense.id), { ...expense, ...shared }];
+      if (f.how !== 'exact') g.last = { how: f.how, values: shared.values };
+    } else state.expenses.push(expense);
+    clearForm();
+  }, `${f.id ? 'Changed' : 'Saved'} ${text}, ${money(cents, g?.currency || state.currency)}`);
+  if (g) ui.group = g.id;
+  go(g ? 'group' : 'home');
+}
+/** A shared expense leaves a mark behind, so joining two copies of a group does not bring it back. */
+function remove(id, from, to) {
+  if (!from) state.expenses = state.expenses.filter((e) => e.id !== id);
+  else if (from !== to) {
+    const g = state.groups.find((x) => x.id === from);
+    g.expenses = g.expenses.map((e) => (e.id === id ? { id, edited: Date.now(), deleted: true } : e));
+  }
+}
+
+const FORMS = {
+  add: () => saveExpense(false),
+  group() {
+    const name = $('#gname').value.trim(), names = $('#gpeople').value.split(',').map((n) => n.trim().slice(0, 40)).filter(Boolean);
+    if (!name) throw new Error('Give the group a name.');
+    if (!names.length) throw new Error('Add at least one other person.');
+    if (names.length > 40) throw new Error('A group can have up to 40 people.');
+    const people = ['Me', ...names].map((n) => ({ id: newId(), name: n, pay: {}, edited: Date.now() }));
+    const g = { id: newId(), name, edited: Date.now(), currency: $('#gcurrency').value, me: people[0].id, people, expenses: [], payments: [] };
+    change(() => state.groups.push(g), `Made ${name}`);
+    ui.group = g.id;
+    go('group');
+  },
+  person() {
+    const name = $('#pname').value.trim();
+    if (!name) throw new Error('Enter a name.');
+    if (group().people.length >= 50) throw new Error('A group can have up to 50 people.');
+    change(() => group().people.push({ id: newId(), name, pay: {}, edited: Date.now() }), `Added ${name}`);
+    draw(true);
+  },
+  budget() {
+    const cents = readAmount($('#bamount').value), c = $('#bcat').value;
+    change(() => { state.budgets[c] = cents; }, `${c} budget is ${cash(cents)}`);
+    draw(true);
+  },
+  bill() {
+    const name = $('#billname').value.trim(), cents = readAmount($('#billamount').value), day = Number($('#billday').value), category = $('#billcat').value;
+    if (!name) throw new Error('Enter a name for the bill.');
+    if (!Number.isInteger(day) || day < 1 || day > 31) throw new Error('Enter a day from 1 to 31.');
+    change(() => state.bills.push({ id: newId(), name, cents, category, day, paidMonth: day < now.getDate() ? month : '' }), `Added ${name}`);
+    draw(true);
+  },
+};
+
+const markPaid = (from, to, cents) => change(() => group().payments.push({ id: newId(), edited: Date.now(), date: today, from, to, cents }), `Marked ${money(cents, group().currency)} as paid`);
+
+const ACTIONS = {
+  go: (b) => {
+    if (b.dataset.to === 'add') ui.form = state.draft && !ui.form?.id ? { ...newForm(), ...state.draft } : ui.form?.id ? null : ui.form;
+    go(b.dataset.to);
+  },
+  own() { state = emptyState(state.currency); clearForm(); store(); go('home'); toast('This is yours now. It is saved on this device.'); },
+  open: (b) => { ui.group = b.dataset.id; go('group'); },
+  share: () => { ui.form = newForm(ui.group); go('add'); },
+  how: (b) => { changeHow(b.dataset.how); ui.message = ''; draw(true); },
+  settle: (b) => { markPaid(b.dataset.from, b.dataset.to, Number(b.dataset.cents)); draw(true); },
+  unpay: (b) => { change(() => { group().payments = group().payments.map((p) => (p.id === b.dataset.id ? { id: p.id, edited: Date.now(), deleted: true } : p)); }, 'Removed the payment'); draw(true); },
+  leave: (b) => { change(() => Object.assign(group().people.find((p) => p.id === b.dataset.id), { deleted: true, edited: Date.now() }), 'Removed the person'); draw(true); },
+  drop: () => { change(() => { state.groups = state.groups.filter((g) => g.id !== ui.group); if (state.draft?.where === ui.group) clearForm(); }, 'Deleted the group'); go('groups'); },
+  undo() {
+    if (!before) return;
+    state = JSON.parse(before);
+    before = null;
+    store();
+    $('#toast').hidden = true;
+    go(PARENT[ui.screen] && ui.screen !== 'group' ? PARENT[ui.screen] : ui.screen === 'group' && !group() ? 'groups' : ui.screen);
+  },
+  bill(b) {
+    const bill = state.bills.find((x) => x.id === b.dataset.id);
+    change(() => { bill.paidMonth = month; state.expenses.push({ id: newId(), date: today, text: bill.name, category: bill.category, cents: bill.cents }); }, `Added ${bill.name} to this month`);
+    draw(true);
+  },
+  unbill: (b) => { change(() => { state.bills = state.bills.filter((x) => x.id !== b.dataset.id); }, 'Removed the bill'); draw(true); },
+  unbudget: (b) => { change(() => { delete state.budgets[b.dataset.name]; }, 'Removed the budget'); draw(true); },
+  fix() { ui.message = ''; draw(true); $('#amount').focus(); $('#amount').select(); },
+  keep: () => saveExpense(true),
+  month: (b) => { ui.back = Number(b.dataset.back); draw(true); },
+  behind() {},
+  wipe() {
+    if (!confirm('Delete every expense, group and budget on this device? This cannot be undone.')) return;
+    forget();
+    clearForm();
+    before = null;
+    state = sampleState();
+    go('home');
+  },
+};
+
+// ---- Events ----
+document.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-act]');
+  if (!button || !state) return;
+  keepForm();
+  try { ACTIONS[button.dataset.act](button); } catch (error) { say(esc(error.message), true); }
+});
+document.addEventListener('submit', (event) => {
+  event.preventDefault();
+  keepForm();
+  ui.message = '';
+  try { FORMS[event.target.dataset.form](); } catch (error) { say(esc(error.message), true); }
+});
+document.addEventListener('input', (event) => {
+  if (ui.screen === 'add' && event.target.type !== 'file') { keepForm(); update(); }
+});
+document.addEventListener('change', async (event) => {
+  const { id, value, files, checked } = event.target;
+  if (id === 'where') {
+    const kept = ui.form;
+    ui.form = { ...newForm(value), ...Object.fromEntries(['id', 'from', 'what', 'amount', 'date', 'category', 'pad', 'scan'].map((k) => [k, kept[k]])) };
+    draw(true);
+  }
+  if (id === 'currency') { change(() => { state.currency = value; }); draw(true); }
+});
+// The app can stay open for days, so it starts again when the date has changed.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !demo && iso(new Date()) !== today) location.reload(); });
+// Another tab changed the data, so show the same here.
+addEventListener('storage', (event) => { if (event.key === 'expense-tracker' && !demo) { state = load() || sampleState(); before = null; go('home'); } });
+
+try { state = (!demo && load()) || sampleState(); } catch (error) {
+  state = sampleState();
+  toast(`${error.message} A copy was kept in this browser, and this is sample data.`);
+}
+draw();
+try {
+  const answer = await fetch('model.json');
+  if (!answer.ok) throw new Error();
+  model = await answer.json();
+  if (ui.screen === 'add') update();
+} catch { toast('The category suggestions did not load. You can still choose one.'); }

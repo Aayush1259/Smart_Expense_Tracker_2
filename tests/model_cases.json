@@ -1,0 +1,782 @@
+[
+{
+"text": "Preauthorized Withdrawal To Golf Course",
+"category": "Entertainment",
+"chance": 0.983
+},
+{
+"text": "Withdrawal from ESCAPE ROOM",
+"category": "Entertainment",
+"chance": 0.99
+},
+{
+"text": "CITY WATER BILL PAY WEB ID: MH0YRPUR",
+"category": "Utilities",
+"chance": 0.998
+},
+{
+"text": "WAL-MART #0138",
+"category": "Shopping",
+"chance": 0.987
+},
+{
+"text": "PreApproved Payment Bill User Payment: O'REILLY MEDIA",
+"category": "Education",
+"chance": 0.957
+},
+{
+"text": "WASTE CONNECTIONSPICKUP WEB ID: H4UZQP3F",
+"category": "Utilities",
+"chance": 0.987
+},
+{
+"text": "ZOO*YJ0NWWE6Z8VX",
+"category": "Entertainment",
+"chance": 0.972
+},
+{
+"text": "PAYPAL *ESCAPE ROOM Y0JIU31DUP",
+"category": "Entertainment",
+"chance": 0.945
+},
+{
+"text": "BARNES & NOBLE 33105776",
+"category": "Education",
+"chance": 0.971
+},
+{
+"text": "Ranch 99 #3136",
+"category": "Food",
+"chance": 0.989
+},
+{
+"text": "Paypal *bowling O0mukgrilg",
+"category": "Entertainment",
+"chance": 0.957
+},
+{
+"text": "VISIBLE CABLE SVC WEB ID: 22F9KL0J",
+"category": "Utilities",
+"chance": 0.997
+},
+{
+"text": "Withdrawal From Casella Waste Collection",
+"category": "Utilities",
+"chance": 0.992
+},
+{
+"text": "AQUARIUM #19197 MIAMI",
+"category": "Entertainment",
+"chance": 0.935
+},
+{
+"text": "DATACAMP 7006 OAK RD PORTLAND 97201-1547OR USA",
+"category": "Education",
+"chance": 0.91
+},
+{
+"text": "CHEGG #586 SAN FRANCISCO",
+"category": "Education",
+"chance": 0.939
+},
+{
+"text": "TIKTOK SHOP 9793 ELM BLVD PHOENIX 85001 AZ USA",
+"category": "Shopping",
+"chance": 0.947
+},
+{
+"text": "SAM'S CLUB 91485",
+"category": "Food",
+"chance": 0.962
+},
+{
+"text": "Withdrawal from DAVE & BUSTER'S",
+"category": "Entertainment",
+"chance": 0.992
+},
+{
+"text": "PAYPAL *MSC CRUISES NBB9K2Z779",
+"category": "Transport",
+"chance": 0.963
+},
+{
+"text": "MINT MOBILE INTERNET WEB ID: NV4VKJAW",
+"category": "Utilities",
+"chance": 0.999
+},
+{
+"text": "PAYMENT TO: SKILLSHARE",
+"category": "Education",
+"chance": 0.995
+},
+{
+"text": "PP*Museum",
+"category": "Entertainment",
+"chance": 0.988
+},
+{
+"text": "SWIMMING POOL 59555004",
+"category": "Entertainment",
+"chance": 0.97
+},
+{
+"text": "AT&T 897 MAIN DR ORLANDO 32801-1391FL USA",
+"category": "Utilities",
+"chance": 0.873
+},
+{
+"text": "DR. JACKSON OPTOMETRY",
+"category": "Healthcare",
+"chance": 0.992
+},
+{
+"text": "TICKETMASTER 3716 ELM DR CHICAGO60601 IL USA",
+"category": "Entertainment",
+"chance": 0.933
+},
+{
+"text": "PYPL*DUNKIN DONUTS",
+"category": "Food",
+"chance": 0.949
+},
+{
+"text": "mobil 55353675",
+"category": "Transport",
+"chance": 0.933
+},
+{
+"text": "CIGNA GRP",
+"category": "Insurance",
+"chance": 0.982
+},
+{
+"text": "target #0306 miami",
+"category": "Shopping",
+"chance": 0.987
+},
+{
+"text": "PP*AMC THEATRES",
+"category": "Entertainment",
+"chance": 0.985
+},
+{
+"text": "LIBERTY MUTUAL INSPAYMENT PPD ID: 7859005386",
+"category": "Insurance",
+"chance": 0.996
+},
+{
+"text": "Withdrawal from PEARSON",
+"category": "Education",
+"chance": 0.991
+},
+{
+"text": "republic services 5844 broadway pkwy pittsburgh 15201-7538pa usa",
+"category": "Utilities",
+"chance": 0.92
+},
+{
+"text": "BETTERHELP 1101 UNIVERSITY AVE RALEIGH 27601 NC USA",
+"category": "Healthcare",
+"chance": 0.891
+},
+{
+"text": "NATIONWIDE 5355 UNIVERSITY LN LOS ANGELES 90001-8079CA USA",
+"category": "Insurance",
+"chance": 0.902
+},
+{
+"text": "PREAUTHORIZED WITHDRAWAL TO SAFELITE",
+"category": "Transport",
+"chance": 0.945
+},
+{
+"text": "Homesite 3552 Elm Ln Boston 02101 Ma Usa",
+"category": "Insurance",
+"chance": 0.93
+},
+{
+"text": "HIPPO PREMIUM PPD ID: 7526777684",
+"category": "Insurance",
+"chance": 0.995
+},
+{
+"text": "ALLSTATE INS",
+"category": "Insurance",
+"chance": 0.995
+},
+{
+"text": "Withdrawal from TESLA ENERGY SOLAR",
+"category": "Utilities",
+"chance": 0.993
+},
+{
+"text": "MAA RENT PMT 96572942 WEB ID: UPB2WPBZ",
+"category": "Housing",
+"chance": 0.991
+},
+{
+"text": "Meijer*4jzgk735ltbu",
+"category": "Food",
+"chance": 0.959
+},
+{
+"text": "DR. DAVIS PEDIATRICS",
+"category": "Healthcare",
+"chance": 0.995
+},
+{
+"text": "american home shield billing",
+"category": "Insurance",
+"chance": 0.994
+},
+{
+"text": "BLUE CROSS 6825 PARK PKWY MINNEAPOLIS 55401 MN USA",
+"category": "Insurance",
+"chance": 0.918
+},
+{
+"text": "pypl*brilliant.org",
+"category": "Education",
+"chance": 0.998
+},
+{
+"text": "KUMON 1045 UNIVERSITY WAY INDIANAPOLIS46201 IN USA",
+"category": "Education",
+"chance": 0.855
+},
+{
+"text": "COMCAST 8924",
+"category": "Utilities",
+"chance": 0.952
+},
+{
+"text": "B&H PHOTO #8235",
+"category": "Shopping",
+"chance": 0.927
+},
+{
+"text": "SAFEWAY #980",
+"category": "Food",
+"chance": 0.963
+},
+{
+"text": "costco online - las vegas",
+"category": "Shopping",
+"chance": 0.895
+},
+{
+"text": "DR. GONZALEZ FAMILY MEDICINE",
+"category": "Healthcare",
+"chance": 0.993
+},
+{
+"text": "DR DAVIS FAMILY MEDICINE",
+"category": "Healthcare",
+"chance": 0.991
+},
+{
+"text": "PYPL *Tsa Precheck",
+"category": "Transport",
+"chance": 0.979
+},
+{
+"text": "AMWELL INC.",
+"category": "Healthcare",
+"chance": 0.976
+},
+{
+"text": "ANTHEM BILLING PPD ID: 3624377160",
+"category": "Insurance",
+"chance": 0.986
+},
+{
+"text": "LIVENATION 73890968",
+"category": "Entertainment",
+"chance": 0.968
+},
+{
+"text": "sofi mortgage escrow payment",
+"category": "Housing",
+"chance": 1.0
+},
+{
+"text": "JBG SMITH RENT PMT 28003435 PPD ID: 290941966",
+"category": "Housing",
+"chance": 0.994
+},
+{
+"text": "shaw's 3392 san diego",
+"category": "Food",
+"chance": 0.961
+},
+{
+"text": "BRILLIANT.ORG*EUY8EQV36",
+"category": "Education",
+"chance": 0.994
+},
+{
+"text": "NFL SUNDAY TICKET #0311 PORTLAND",
+"category": "Entertainment",
+"chance": 0.962
+},
+{
+"text": "UBER EATS 41452",
+"category": "Food",
+"chance": 0.921
+},
+{
+"text": "TIM HORTONS #42797 SAN DIEGO",
+"category": "Food",
+"chance": 0.924
+},
+{
+"text": "PLURALSIGHT CORP",
+"category": "Education",
+"chance": 0.997
+},
+{
+"text": "Community College Of Fremont Tuition",
+"category": "Education",
+"chance": 0.995
+},
+{
+"text": "WINGSTOP PHILADELPHIA 0771",
+"category": "Food",
+"chance": 0.942
+},
+{
+"text": "Zoo - Fremont",
+"category": "Entertainment",
+"chance": 0.986
+},
+{
+"text": "Target #9334 Philadelphia",
+"category": "Shopping",
+"chance": 0.988
+},
+{
+"text": "VOLTA CHARGING #61838",
+"category": "Transport",
+"chance": 0.982
+},
+{
+"text": "MLB.TV 2101 MARKET ST COLUMBUS 43201-2707OH USA",
+"category": "Entertainment",
+"chance": 0.896
+},
+{
+"text": "RITE AID 3922 ELM RD COLUMBUS43201 OH USA",
+"category": "Shopping",
+"chance": 0.552
+},
+{
+"text": "WASTE CONNECTIONS 5780 BROADWAY LN RALEIGH 27601-3649NC USA",
+"category": "Utilities",
+"chance": 0.917
+},
+{
+"text": "Walgreens 67633",
+"category": "Shopping",
+"chance": 0.673
+},
+{
+"text": "WINCO FOODS 2601 MAIN DR MIAMI 33101 FL USA",
+"category": "Food",
+"chance": 0.92
+},
+{
+"text": "mini golf corp",
+"category": "Entertainment",
+"chance": 0.998
+},
+{
+"text": "Amazon.com*OB2AN4C38L",
+"category": "Shopping",
+"chance": 0.986
+},
+{
+"text": "LYFT *TRIP SEATTLE 50MYCV",
+"category": "Transport",
+"chance": 0.988
+},
+{
+"text": "INNOUT 72068",
+"category": "Food",
+"chance": 0.951
+},
+{
+"text": "PREAUTHORIZED WITHDRAWAL TO AIRBNB",
+"category": "Transport",
+"chance": 0.983
+},
+{
+"text": "HAVEN LIFE INSPAYMENT PPD ID: 5928633113",
+"category": "Insurance",
+"chance": 0.997
+},
+{
+"text": "Amazon.com*4J4WA3YFFB",
+"category": "Shopping",
+"chance": 0.986
+},
+{
+"text": "UBER *TRIP CHICAGO 3SS7QZ",
+"category": "Transport",
+"chance": 0.992
+},
+{
+"text": "stubhub #4712 miami",
+"category": "Entertainment",
+"chance": 0.94
+},
+{
+"text": "FARMERS INS BILLING PPD ID: 8579211323",
+"category": "Insurance",
+"chance": 0.994
+},
+{
+"text": "HARD ROCK BET 662 BROADWAY WAY SALT LAKE CITY 84101 UT USA",
+"category": "Entertainment",
+"chance": 0.876
+},
+{
+"text": "done health virtual visit",
+"category": "Healthcare",
+"chance": 0.987
+},
+{
+"text": "PATELCO CU MORTGAGE 74385785 PPD ID: 398118749",
+"category": "Housing",
+"chance": 0.994
+},
+{
+"text": "CEREBRAL - MINNEAPOLIS",
+"category": "Healthcare",
+"chance": 0.993
+},
+{
+"text": "IRVINE COMPANY RENT PMT 87437609 PPD ID: 909294682",
+"category": "Housing",
+"chance": 0.993
+},
+{
+"text": "withdrawal from mlb.tv",
+"category": "Entertainment",
+"chance": 0.993
+},
+{
+"text": "williams sonoma 7303 mission ave new york 10001 ny usa",
+"category": "Shopping",
+"chance": 0.726
+},
+{
+"text": "nationwide auto premium",
+"category": "Insurance",
+"chance": 0.981
+},
+{
+"text": "walmart 4871 columbus",
+"category": "Shopping",
+"chance": 0.959
+},
+{
+"text": "TALKSPACE 9912592",
+"category": "Healthcare",
+"chance": 0.966
+},
+{
+"text": "Wawa",
+"category": "Transport",
+"chance": 0.99
+},
+{
+"text": "DOMINION ENERGY 1272 MARKET ST MIAMI 33101 FL USA",
+"category": "Utilities",
+"chance": 0.945
+},
+{
+"text": "CAMDEN PROPERTY APT RENT PPD ID: 0205680598",
+"category": "Housing",
+"chance": 0.996
+},
+{
+"text": "Exxon - Philadelphia",
+"category": "Transport",
+"chance": 0.952
+},
+{
+"text": "SUBSCRIPTION PAYMENT: BRILLIANT.ORG",
+"category": "Education",
+"chance": 0.995
+},
+{
+"text": "PAYPAL INST XFER MASTERCLASS WEB ID: PAYPALSI92",
+"category": "Education",
+"chance": 0.969
+},
+{
+"text": "Withdrawal From Xfinity Cable",
+"category": "Utilities",
+"chance": 0.993
+},
+{
+"text": "MARUKAI 6696 MAIN LN NEW YORK 10001-7444NY USA",
+"category": "Food",
+"chance": 0.902
+},
+{
+"text": "Dr. Jackson Chiropractic",
+"category": "Healthcare",
+"chance": 0.992
+},
+{
+"text": "Withdrawal from CALTRAIN",
+"category": "Transport",
+"chance": 0.971
+},
+{
+"text": "PROGRESSIVE 1232 MISSION RD SALT LAKE CITY84101 UT USA",
+"category": "Insurance",
+"chance": 0.845
+},
+{
+"text": "PAYPAL *DRIVING RANGE 698VT6CBD1",
+"category": "Entertainment",
+"chance": 0.976
+},
+{
+"text": "COX EBILL WEB ID: CR6LXCCP",
+"category": "Utilities",
+"chance": 0.995
+},
+{
+"text": "WITHDRAWAL FROM SPECTRUM GAS",
+"category": "Utilities",
+"chance": 0.98
+},
+{
+"text": "PAYPAL INST XFER NBA LEAGUE PASS WEB ID: PAYPALSI11",
+"category": "Entertainment",
+"chance": 0.941
+},
+{
+"text": "HAVEN LIFE INS PREMIUM PPD ID: 0038897529",
+"category": "Insurance",
+"chance": 1.0
+},
+{
+"text": "HEALTHY PET 1797 MARKET PKWY NEWARK07101 NJ USA",
+"category": "Shopping",
+"chance": 0.794
+},
+{
+"text": "CITGO 045738",
+"category": "Transport",
+"chance": 0.956
+},
+{
+"text": "CASPER",
+"category": "Shopping",
+"chance": 0.935
+},
+{
+"text": "CEREBRAL #0062 HAYWARD",
+"category": "Healthcare",
+"chance": 0.957
+},
+{
+"text": "TRAMPOLINE PARK - SALT LAKE CITY",
+"category": "Entertainment",
+"chance": 0.947
+},
+{
+"text": "MUSEUM; SUBSCRIPTION",
+"category": "Entertainment",
+"chance": 0.966
+},
+{
+"text": "LYFT *TRIP HOUSTON 24KTAI",
+"category": "Transport",
+"chance": 0.983
+},
+{
+"text": "MAYO CLINIC MEDICAL PMT WEB ID: N2QA9UEE",
+"category": "Healthcare",
+"chance": 0.99
+},
+{
+"text": "DR TAYLOR FAMILY MEDICINE",
+"category": "Healthcare",
+"chance": 0.986
+},
+{
+"text": "AQUARIUM*AZJLPZFZ14CZ",
+"category": "Entertainment",
+"chance": 0.97
+},
+{
+"text": "Market Basket #7152",
+"category": "Food",
+"chance": 0.979
+},
+{
+"text": "UDR INC RENT PMT 89123690 PPD ID: 264629817",
+"category": "Housing",
+"chance": 0.99
+},
+{
+"text": "O'REILLY MEDIA 6619 MARKET WAY PHILADELPHIA19101 PA USA",
+"category": "Education",
+"chance": 0.945
+},
+{
+"text": "CAMDEN PROPERTY RENT PMT 40322631 WEB ID: PDURLP9N",
+"category": "Housing",
+"chance": 0.994
+},
+{
+"text": "Tommy's Express",
+"category": "Transport",
+"chance": 0.769
+},
+{
+"text": "WAL-MART #9964",
+"category": "Shopping",
+"chance": 0.99
+},
+{
+"text": "Foodmaxx #94213 Raleigh",
+"category": "Food",
+"chance": 0.972
+},
+{
+"text": "paypal *island grill ck8h7cgzsk",
+"category": "Food",
+"chance": 0.917
+},
+{
+"text": "AMERICAN WATER EBILL WEB ID: TCZNNAUK",
+"category": "Utilities",
+"chance": 0.998
+},
+{
+"text": "PHILLIPS 66 219657",
+"category": "Transport",
+"chance": 0.955
+},
+{
+"text": "TST* CHILI'S",
+"category": "Food",
+"chance": 0.98
+},
+{
+"text": "TARGET T-2413",
+"category": "Shopping",
+"chance": 0.997
+},
+{
+"text": "PYPL *Hotwire",
+"category": "Transport",
+"chance": 0.982
+},
+{
+"text": "Withdrawal From Wells Fargo Mortgage Mtg Pymt",
+"category": "Housing",
+"chance": 0.998
+},
+{
+"text": "DOMINION ENERGY PHONE SVC WEB ID: WW51N1Q3",
+"category": "Utilities",
+"chance": 0.999
+},
+{
+"text": "CITGO 24905",
+"category": "Transport",
+"chance": 0.961
+},
+{
+"text": "MAA RENT PMT 98913821 WEB ID: 3HZLP8LX",
+"category": "Housing",
+"chance": 0.992
+},
+{
+"text": "LINCOLN PROPERTY RENT PMT 29209482 WEB ID: 39027GD3",
+"category": "Housing",
+"chance": 0.991
+},
+{
+"text": "AQUA AMERICA AUTOPAY WEB ID: 106BZDHQ",
+"category": "Utilities",
+"chance": 0.993
+},
+{
+"text": "visionworks eye care",
+"category": "Healthcare",
+"chance": 0.993
+},
+{
+"text": "INCFILE 97018",
+"category": "Shopping",
+"chance": 0.936
+},
+{
+"text": "BURGER KING 8685 PARK DR HOUSTON 77001 TX USA",
+"category": "Food",
+"chance": 0.926
+},
+{
+"text": "SZECHUAN PALACE #85688 SALT LAKE CITY",
+"category": "Food",
+"chance": 0.884
+},
+{
+"text": "bill",
+"category": "Utilities",
+"chance": 0.698
+},
+{
+"text": "PAYPAL INST XFER BRILLIANT.ORG WEB ID: PAYPALSI39",
+"category": "Education",
+"chance": 0.991
+},
+{
+"text": "AQUA AMERICA ONLINE PMT WEB ID: QXECFSPL",
+"category": "Utilities",
+"chance": 0.993
+},
+{
+"text": "AVALON COMMUNITIESLEASE PMT PPD ID: 0190503545",
+"category": "Housing",
+"chance": 0.983
+},
+{
+"text": "uber ride",
+"category": "Transport",
+"chance": 0.748
+},
+{
+"text": "Cafe  Pizza!",
+"category": "Food",
+"chance": 0.849
+},
+{
+"text": "zzqx",
+"category": "Food",
+"chance": 0.303
+},
+{
+"text": "a",
+"category": "Transport",
+"chance": 0.363
+},
+{
+"text": "rent",
+"category": "Housing",
+"chance": 1.0
+},
+{
+"text": "Lunch with Mia",
+"category": "Food",
+"chance": 0.817
+}
+]
