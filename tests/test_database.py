@@ -71,3 +71,8 @@ def test_backup_and_restore_use_the_real_database(fresh_db, tmp_path):
     restored = Database()
     assert [r[4] for r in restored.get_expenses()] == ["before backup"]
     restored.conn.close()
+
+
+def test_changing_or_deleting_a_missing_expense_is_not_a_success(fresh_db):
+    assert not fresh_db.delete_expense(99)
+    assert not fresh_db.update_expense(99, "2026-01-16", 300.0, "Food", "Dinner")

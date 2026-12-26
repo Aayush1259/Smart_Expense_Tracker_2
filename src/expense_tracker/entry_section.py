@@ -493,7 +493,7 @@ class ExpenseEntryFrame(ttk.Frame):
                 logging.info(f"Expense {exp_id} updated")
                 self.on_change()
             else:
-                messagebox.showerror("Error", f"Failed to update expense {exp_id}.")
+                messagebox.showerror("Error", f"Nothing was changed. Is there an expense with ID {exp_id}?")
         except Exception as e:
             logging.error(f"Error updating expense: {e}")
             messagebox.showerror("Error", f"Update failed: {e}")
@@ -522,7 +522,7 @@ class ExpenseEntryFrame(ttk.Frame):
                 logging.info(f"Expense {exp_id} deleted")
                 self.on_change()
             else:
-                messagebox.showerror("Error", f"Failed to delete expense {exp_id}.")
+                messagebox.showerror("Error", f"Nothing was deleted. There is no expense with ID {exp_id}.")
         except Exception as e:
             logging.error(f"Error deleting expense: {e}")
             messagebox.showerror("Error", f"Delete failed: {e}")

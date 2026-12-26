@@ -214,8 +214,7 @@ class Database:
         try:
             self.cursor.execute("DELETE FROM expenses WHERE id = ?", (expense_id,))
             self.conn.commit()
-            logging.info(f"Expense {expense_id} deleted")
-            return True
+            return self.cursor.rowcount == 1
         except sqlite3.Error as e:
             logging.error("Delete error: %s", e)
             return False
@@ -241,7 +240,7 @@ class Database:
             currency: Currency code
         
         Returns:
-            True if update successful, False otherwise
+            True if the expense was there and changed
         """
         try:
             # Validate inputs
@@ -273,8 +272,7 @@ class Database:
             """
             self.cursor.execute(query, (date, amount_in_inr, category, description, expense_id))
             self.conn.commit()
-            logging.info(f"Expense {expense_id} updated")
-            return True
+            return self.cursor.rowcount == 1
         except sqlite3.Error as e:
             logging.error("Update error: %s", e)
             return False
