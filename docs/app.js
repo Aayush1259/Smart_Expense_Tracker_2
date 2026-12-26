@@ -4,6 +4,7 @@ import { iso, sampleState } from './sample.js';
 import { bars, monthChart } from './charts.js';
 import { icon, tile } from './icons.js';
 import { calculate } from './logic.js';
+import { paceChart, readPace } from './charts.js';
 
 const $ = (selector) => document.querySelector(selector);
 const esc = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -176,7 +177,10 @@ const SCREENS = {
     const months = [...backs, 0].map((b) => ({ back: b, name: monthName(b, 'long'), short: monthName(b), cents: total(inMonth(b)) }));
     if (f) months.push({ back: 0, name: monthName(0, 'long'), short: 'forecast', cents: Math.round(f.amount), forecast: true });
     const chosen = inMonth(ui.back), parts = CATEGORIES.map((c) => ({ name: c, cents: total(chosen.filter((e) => e.category === c)) })).filter((c) => c.cents).sort((a, b) => b.cents - a.cents), sum = total(chosen);
+    const running = (back, days) => { const list = inMonth(back); return Array.from({ length: days }, (_, i) => total(list.filter((e) => Number(e.date.slice(8)) <= i + 1))); };
+    const pace = running(0, now.getDate()), old = running(1, new Date(now.getFullYear(), now.getMonth(), 0).getDate()), gap = pace.at(-1) - (old[Math.min(pace.length, old.length) - 1] || 0);
     return `${top(`Spent in ${monthName(ui.back, 'long')}`, cash(sum), ui.back ? '' : f && sum > f.amount ? `Already more than the ${cash(Math.round(f.amount))} forecast for the whole month` : f ? `Forecast for the whole month: ${cash(Math.round(f.amount))}, usually off by ${cash(Math.round(Math.min(f.trendError, f.lastError)))}` : `The forecast starts after 6 finished months. You have ${past.length}.`)}
+      ${old.at(-1) ? `<div class="card"><h3>${gap > 0 ? `${cash(gap)} more` : `${cash(-gap)} less`} than by this day last month</h3>${paceChart(pace, old, state.currency, [monthName(0, 'long'), monthName(1, 'long')])}</div>` : ''}
       <div class="card"><h3>Month by month</h3>${monthChart(months, ui.back, state.currency)}</div>
       ${parts.length ? `<div class="card"><h3>${parts[0].name} was the biggest part of ${monthName(ui.back, 'long')}: ${Math.round((parts[0].cents / sum) * 100)}%</h3>${bars(parts, state.currency, 'behind')}</div>` : '<p>Nothing in this month.</p>'}
       <details><summary>See the numbers in a table</summary><table><thead><tr><th>Month</th><th>Spent</th></tr></thead><tbody>${months.map((m) => `<tr><td>${m.name}${m.forecast ? ', forecast' : ''}</td><td>${cash(m.cents)}</td></tr>`).join('')}</tbody></table></details>`;
@@ -436,6 +440,8 @@ document.addEventListener('change', async (event) => {
   if (id === 'currency') { change(() => { state.currency = value; }); draw(true); }
   if (id === 'fcategory' || id === 'fwhen') { ui[id === 'fwhen' ? 'when' : 'category'] = value; draw(true); }
 });
+document.addEventListener('pointermove', readPace);
+document.addEventListener('pointerdown', readPace);
 // The app can stay open for days, so it starts again when the date has changed.
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !demo && iso(new Date()) !== today) location.reload(); });
 // Another tab changed the data, so show the same here.
