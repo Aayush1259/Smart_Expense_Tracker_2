@@ -16,6 +16,13 @@ const esc = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(
 const demo = new URLSearchParams(location.search).has('demo'); // the simulator never saves
 const METHODS = { equal: 'Equal', exact: 'Amounts', percent: 'Percent', shares: 'Shares' };
 const HELP = { equal: 'Untick anyone who was not part of it.', exact: 'Type what each person owes.', percent: 'Must add up to 100.', shares: '2 shares pays double.' };
+// Another website must not show the app inside its own page and trick a person into pressing a button.
+if (window !== window.top && !demo) {
+  try { void window.top.location.href; } catch {
+    document.body.textContent = 'Open this app in its own tab.';
+    throw new Error('The app is inside another website.');
+  }
+}
 const now = new Date(), today = iso(now), month = today.slice(0, 7);
 const monthStart = (back) => new Date(now.getFullYear(), now.getMonth() - back, 1);
 const monthKey = (back) => iso(monthStart(back)).slice(0, 7);
