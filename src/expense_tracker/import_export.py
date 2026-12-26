@@ -70,7 +70,8 @@ class Import:
     def _process_import(self, df: pd.DataFrame) -> bool:
         result = self.last_result
         df = df.copy()
-        df.columns = [str(col).strip().lower() for col in df.columns]
+        # Files saved by older versions have a column named Amount (₹).
+        df.columns = [str(col).split("(")[0].strip().lower() for col in df.columns]
         missing = [col for col in REQUIRED_COLUMNS if col not in df.columns]
         if missing:
             result.errors.append(f"Missing required columns: {', '.join(missing)}")

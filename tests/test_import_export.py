@@ -42,15 +42,26 @@ def test_import_rejects_huge_files(fresh_db, tmp_path):
     assert fresh_db.get_expenses() == []
 
 
-def test_export_then_import_round_trips(fresh_db, tmp_path):
+@pytest.mark.parametrize("kind", ["csv", "excel"])
+def test_export_then_import_round_trips(fresh_db, tmp_path, kind):
     fresh_db.insert_expense("2026-02-01", 1234.5, "Food", "Groceries")
-    out = tmp_path / "out.csv"
-    assert Export(fresh_db).to_csv(str(out))
-    exported = pd.read_csv(out).rename(columns=str.lower).rename(columns={"amount (₹)": "amount"})
-    exported.to_csv(tmp_path / "again.csv", index=False)
+    before = [row[1:] for row in fresh_db.get_expenses()]
+    out = str(tmp_path / ("out.csv" if kind == "csv" else "out.xlsx"))
+    assert getattr(Export(fresh_db), f"to_{kind}")(out)
     fresh_db.delete_expense(fresh_db.get_expenses()[0][0])
-    importer = Import(fresh_db)
-    assert importer.from_csv(str(tmp_path / "again.csv"))
+    assert getattr(Import(fresh_db), f"from_{kind}")(out)
+    assert [row[1:] for row in fresh_db.get_expenses()] == before
+
+
+def test_excel_can_add_up_the_amounts(fresh_db, tmp_path):
+    fresh_db.insert_expense("2026-02-01", 1234.5, "Food", "Groceries")
+    assert Export(fresh_db).to_excel(str(tmp_path / "e.xlsx"))
+    assert load_workbook(tmp_path / "e.xlsx")["Expenses"]["C2"].value == 1234.5
+
+
+def test_a_file_from_an_older_version_still_opens(fresh_db, tmp_path):
+    path = write_csv(tmp_path / "old.csv", [{"Date": "2026-02-01", "Amount (₹)": "₹1,234.50", "Category": "Food", "Description": "x"}])
+    assert Import(fresh_db).from_csv(path)
     assert fresh_db.get_expenses()[0][2] == 1234.5
 
 
@@ -65,7 +76,7 @@ def test_exports_do_not_contain_live_formulas(fresh_db, tmp_path):
     csv_path, xlsx_path = tmp_path / "e.csv", tmp_path / "e.xlsx"
     assert Export(fresh_db).to_csv(str(csv_path))
     assert Export(fresh_db).to_excel(str(xlsx_path))
-    with open(csv_path, encoding="utf-8") as f:
+    with open(csv_path, encoding="utf-8-sig") as f:
         assert list(csv.reader(f))[1][4].startswith("'=")
     sheet = load_workbook(xlsx_path)["Expenses"]
     assert sheet.cell(row=2, column=5).value.startswith("'=")

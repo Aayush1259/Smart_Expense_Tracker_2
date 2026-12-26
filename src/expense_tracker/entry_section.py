@@ -12,6 +12,7 @@ from typing import Any
 import logging
 from datetime import date
 
+from .export import Export
 from .ml import categorize_expense
 from .receipt_capture import process_receipt
 from .validators import ExpenseValidator
@@ -571,7 +572,6 @@ class ExpenseEntryFrame(ttk.Frame):
     def export_expenses(self) -> None:
         """Export expenses to CSV file."""
         try:
-            import csv
             from datetime import datetime
             
             data = self.db.get_expenses()
@@ -588,12 +588,9 @@ class ExpenseEntryFrame(ttk.Frame):
             if not file_path:
                 return
             
-            with open(file_path, 'w', newline='', encoding='utf-8') as csvfile:
-                writer = csv.writer(csvfile)
-                writer.writerow(["ID", "Date", "Amount (₹)", "Category", "Description"])
-                for row in data:
-                    writer.writerow(row)
-            
+            if not Export(self.db).to_csv(file_path):
+                messagebox.showerror("Export", "The file could not be written. Is it open in another program?")
+                return
             messagebox.showinfo("Export", f"Expenses exported to {file_path}")
             logging.info(f"Exported {len(data)} expenses to {file_path}")
         except Exception as e:

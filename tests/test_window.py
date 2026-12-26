@@ -59,3 +59,11 @@ def test_quick_add_saves_the_expense(root, fresh_db):
     boxes[1].insert(0, "Tea")
     save.invoke()
     assert [row[2:] for row in fresh_db.get_expenses()] == [(12.5, "Food", "Tea")]
+
+
+def test_the_export_button_does_not_write_a_live_formula(root, fresh_db, tmp_path, monkeypatch):
+    fresh_db.insert_expense("2026-02-01", 10, "Food", "=1+1")
+    main.build_window(root, fresh_db)
+    monkeypatch.setattr(entry_section.filedialog, "asksaveasfilename", lambda **k: str(tmp_path / "e.csv"))
+    next(w for w in every(root) if hasattr(w, "export_expenses")).export_expenses()
+    assert "'=1+1" in (tmp_path / "e.csv").read_text(encoding="utf-8-sig")

@@ -36,15 +36,12 @@ class Export:
         Export expense data to a CSV file.
         """
         try:
-            with open(filename, "w", newline="", encoding="utf-8") as f:
+            with open(filename, "w", newline="", encoding="utf-8-sig") as f:
                 writer = csv.writer(f)
                 # Write header row
-                writer.writerow(["ID", "Date", "Amount (₹)", "Category", "Description"])
-                # Write each expense row after formatting the amount
+                writer.writerow(["ID", "Date", "Amount", "Category", "Description"])
                 for expense in self.db.get_expenses():
-                    expense_list = list(expense)
-                    expense_list[2] = self.convert_to_inr(expense_list[2])
-                    writer.writerow([safe_cell(v) for v in expense_list])
+                    writer.writerow([safe_cell(v) for v in expense])
             return True
         except Exception as e:
             print("CSV export error:", e)
@@ -59,12 +56,10 @@ class Export:
             # Main Expenses Sheet
             ws = wb.active
             ws.title = "Expenses"
-            headers = ["ID", "Date", "Amount (₹)", "Category", "Description"]
+            headers = ["ID", "Date", "Amount", "Category", "Description"]
             ws.append(headers)
             for row in self.db.get_expenses():
-                formatted_row = list(row)
-                formatted_row[2] = self.convert_to_inr(formatted_row[2])
-                ws.append([safe_cell(v) for v in formatted_row])
+                ws.append([safe_cell(v) for v in row])
 
             # Create a DataFrame for summary sheets
             data = pd.DataFrame(
@@ -128,9 +123,3 @@ class Export:
                 for row in sheet.iter_rows(min_row=2, min_col=3, max_col=3):
                     for cell in row:
                         cell.number_format = '₹#,##0.00'
-
-    def convert_to_inr(self, amount: float) -> str:
-        """
-        Format the given amount as a string in INR currency format.
-        """
-        return f"₹{amount:,.2f}"
