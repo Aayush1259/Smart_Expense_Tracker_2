@@ -2169,19 +2169,16 @@ class AnalyticsFrame(ttk.Frame):
                 return
             
             summary = debt_helper_summary(debts, extra_payment=float(extra_scale.get()))
-            aval = summary.get("avalanche", {})
-            snow = summary.get("snowball", {})
-            
-            result_text = (
-                f"📊 Comparison Results:\n\n"
-                f"🔴 Avalanche (Highest Interest First):\n"
-                f"   • Time: {aval.get('months','?')} months ({aval.get('months',0)//12} years {aval.get('months',0)%12} months)\n"
-                f"   • Total Interest: ₹{aval.get('total_interest',0):,.0f}\n\n"
-                f"🔵 Snowball (Smallest Balance First):\n"
-                f"   • Time: {snow.get('months','?')} months ({snow.get('months',0)//12} years {snow.get('months',0)%12} months)\n"
-                f"   • Total Interest: ₹{snow.get('total_interest',0):,.0f}\n\n"
-                f"💡 Recommendation: {'Avalanche saves more on interest!' if aval.get('total_interest',999999) < snow.get('total_interest',0) else 'Choose based on your preference'}"
-            )
+            names = {"avalanche": "Avalanche (highest interest first)", "snowball": "Snowball (smallest balance first)"}
+            if summary["avalanche"]["months"] is None:
+                result_text = "These payments never clear the debts, because the interest is higher. Pay more each month."
+            else:
+                result_text = "\n\n".join(
+                    f"{name}\n{plan['months'] // 12} years {plan['months'] % 12} months, ₹{plan['total_interest']:,.0f} interest"
+                    for name, plan in ((names[m], summary[m]) for m in names))
+                saved = summary["snowball"]["total_interest"] - summary["avalanche"]["total_interest"]
+                result_text += f"\n\nAvalanche saves ₹{saved:,.0f} in interest." if saved >= 1 else "\n\nBoth cost the same."
+                result_text += "\nAn estimate: it assumes fixed rates, no fees and no new debt."
             result_lbl.config(text=result_text)
 
         # Compute button

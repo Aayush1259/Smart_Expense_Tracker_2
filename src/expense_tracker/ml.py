@@ -785,38 +785,33 @@ def _order_debts(debts: List[Dict[str, any]], method: str) -> List[Dict[str, any
 
 
 def payoff_schedule(debts: List[Dict[str, any]], method: str = "avalanche", extra_payment: float = 0.0, max_months: int = 600) -> Dict[str, any]:
-    """Compute payoff months and interest for avalanche or snowball."""
-    try:
-        if not debts:
-            return {}
-        work = [dict(d) for d in debts]
-        month = 0
-        total_interest = 0.0
-        while work and month < max_months:
-            month += 1
-            ordered = _order_debts(work, method)
-            extra = extra_payment
-            next_work = []
-            for idx, debt in enumerate(ordered):
-                bal = float(debt.get("balance", 0))
-                rate = float(debt.get("apr", 0)) / 100 / 12
-                min_pay = float(debt.get("min_payment", 0))
-                interest = bal * rate
-                total_interest += interest
-                bal += interest
-                pay = min_pay
-                if idx == 0 and extra > 0:
-                    pay += extra
-                    extra = 0
-                bal = max(0.0, bal - pay)
-                if bal > 0.01:
-                    debt["balance"] = bal
-                    next_work.append(debt)
-            work = next_work
-        return {"months": month, "total_interest": total_interest, "method": method}
-    except Exception as e:
-        logging.error(f"Error computing payoff schedule: {e}")
+    """Months and interest until every debt is gone, or None for both if the payments never clear them.
+
+    The same total is paid every month. When one debt is gone, its payment goes to the next.
+    """
+    if not debts:
         return {}
+    work = [{"balance": float(d.get("balance", 0)), "apr": float(d.get("apr", 0)), "min": float(d.get("min_payment", 0))} for d in debts]
+    budget = sum(d["min"] for d in work) + extra_payment
+    months, total_interest = 0, 0.0
+    while any(d["balance"] > 0.005 for d in work):
+        if months == max_months:
+            return {"months": None, "total_interest": None, "method": method}
+        months += 1
+        left = budget
+        for debt in work:
+            interest = debt["balance"] * debt["apr"] / 1200
+            debt["balance"] += interest
+            total_interest += interest
+        for debt in work:  # first the smallest payment on each
+            pay = min(debt["balance"], debt["min"], left)
+            debt["balance"] -= pay
+            left -= pay
+        for debt in _order_debts([d for d in work if d["balance"] > 0], method):  # then the rest on one
+            pay = min(debt["balance"], left)
+            debt["balance"] -= pay
+            left -= pay
+    return {"months": months, "total_interest": total_interest, "method": method}
 
 
 def debt_helper_summary(debts: List[Dict[str, any]], extra_payment: float = 0.0) -> Dict[str, any]:

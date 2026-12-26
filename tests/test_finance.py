@@ -75,3 +75,28 @@ def test_savings_are_counted_once_per_category(steady):
 
 def test_a_savings_goal_lowers_what_can_be_spent(steady):
     assert ml.goals_projection(steady, 500) == {"baseline": pytest.approx(5000), "target_spend": pytest.approx(4500)}
+
+
+def debt(balance, apr, payment):
+    return {"balance": balance, "apr": apr, "min_payment": payment}
+
+
+def test_one_debt_matches_the_loan_formula():
+    # 1200 at 12% a year with 106.62 a month is the standard 12 month loan. Its interest is 79.43.
+    plan = ml.payoff_schedule([debt(1200, 12, 106.62)])
+    assert plan["months"] == 12
+    assert plan["total_interest"] == pytest.approx(79.43, abs=0.05)
+
+
+def test_the_payment_of_a_cleared_debt_goes_to_the_next():
+    plan = ml.payoff_schedule([debt(100, 0, 100), debt(1000, 0, 100)])
+    assert (plan["months"], plan["total_interest"]) == (6, 0)  # 200 a month for 1100, not 100 a month
+
+
+def test_avalanche_costs_no_more_than_snowball():
+    plans = ml.debt_helper_summary([debt(5000, 30, 150), debt(1000, 5, 50)], extra_payment=100)
+    assert plans["avalanche"]["total_interest"] < plans["snowball"]["total_interest"]
+
+
+def test_a_debt_that_only_grows_is_never_cleared():
+    assert ml.payoff_schedule([debt(10000, 36, 100)])["months"] is None
