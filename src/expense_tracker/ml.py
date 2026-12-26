@@ -477,13 +477,13 @@ def category_health_scores(data: pd.DataFrame) -> List[Dict[str, any]]:
 def what_if_projection(data: pd.DataFrame, adjustments: Dict[str, float], income_delta: float = 0.0) -> Dict[str, float]:
     """Simple what-if: apply percentage cuts per category and income delta to monthly spend baseline."""
     try:
-        if not _validate_dataframe(data, min_rows=1, required_columns=['category', 'amount']):
+        if not _validate_dataframe(data, min_rows=1, required_columns=['date', 'category', 'amount']):
             return {}
-        monthly_total = data.groupby("category")["amount"].mean().sum()
+        averages = average_month(data)
+        monthly_total = averages.sum()
         adjusted_total = 0.0
         per_cat = {}
-        for cat, grp in data.groupby("category"):
-            base = grp["amount"].mean()
+        for cat, base in averages.items():
             cut = adjustments.get(cat, 0.0)
             adj = base * max(0, 1 - cut)
             per_cat[cat] = adj

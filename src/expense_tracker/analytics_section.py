@@ -1611,7 +1611,7 @@ class AnalyticsFrame(ttk.Frame):
                 
                 result_text = (
                     f"📊 Simulation Results:\n\n"
-                    f"Current Spending: ₹{baseline:,.0f}\n"
+                    f"An average month: ₹{baseline:,.0f}\n"
                     f"After Changes: ₹{projected:,.0f}\n\n"
                     f"{impact_emoji} Net Impact: ₹{net_change:+,.0f}\n\n"
                     f"{'✅ You would save ₹' + f'{abs(net_change):,.0f}' if net_change > 0 else '⚠️ You would spend ₹' + f'{abs(net_change):,.0f}' + ' more' if net_change < 0 else '➡️ No change'}"

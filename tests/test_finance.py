@@ -60,3 +60,8 @@ def test_an_unfinished_month_is_compared_with_the_same_days():
     assert days == "Day 1 to 10 of both months"
     current, previous, days = ml.compare_months(data[data["date"] < "2026-12-01"], date(2026, 12, 10))
     assert (current["amount"].sum(), previous["amount"].sum(), days) == (3000, 3100, "Whole months")
+
+
+def test_what_if_starts_from_an_average_month(steady):
+    result = ml.what_if_projection(steady, {"Food": 0.1})
+    assert (result["baseline"], result["net"]) == (pytest.approx(5000), pytest.approx(300))
