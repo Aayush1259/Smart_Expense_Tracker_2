@@ -43,7 +43,7 @@ class CurrencyConverter:
         """
         self.base_currency = base_currency
         self.rates_cache: Dict[str, Dict[str, float]] = {}
-        self.cache_time: Optional[datetime] = None
+        self.fetched: Dict[str, datetime] = {}  # when the rates of each currency were read
         # Only read the saved cache here. Rates are fetched when first needed, so the
         # app starts instantly and works offline.
         self._load_persistent_cache()
@@ -55,9 +55,7 @@ class CurrencyConverter:
                 with open(self.CACHE_FILE, 'r') as f:
                     cache_data = json.load(f)
                     self.rates_cache = cache_data.get('rates', {})
-                    cache_time_str = cache_data.get('timestamp')
-                    if cache_time_str:
-                        self.cache_time = datetime.fromisoformat(cache_time_str)
+                    self.fetched = {c: datetime.fromisoformat(t) for c, t in cache_data.get('fetched', {}).items()}
                     logging.info("Loaded persistent exchange rate cache")
         except Exception as e:
             logging.warning(f"Failed to load persistent cache: {e}")
@@ -67,7 +65,7 @@ class CurrencyConverter:
         try:
             cache_data = {
                 'rates': self.rates_cache,
-                'timestamp': self.cache_time.isoformat() if self.cache_time else None
+                'fetched': {c: t.isoformat() for c, t in self.fetched.items()}
             }
             with open(self.CACHE_FILE, 'w') as f:
                 json.dump(cache_data, f)
@@ -87,7 +85,7 @@ class CurrencyConverter:
             return 1.0
 
         cached = self.rates_cache.get(from_currency, {}).get(to_currency)
-        if cached is not None and self._is_cache_valid():
+        if cached is not None and self._is_fresh(from_currency):
             return cached
 
         try:
@@ -97,7 +95,7 @@ class CurrencyConverter:
             rates = None
         if rates and to_currency in rates:
             self.rates_cache[from_currency] = rates
-            self.cache_time = datetime.now()
+            self.fetched[from_currency] = datetime.now()
             self._save_persistent_cache()
             return rates[to_currency]
 
@@ -233,55 +231,10 @@ class CurrencyConverter:
             logging.debug(f"Backup API error: {e}")
         return None
     
-    def _is_cache_valid(self) -> bool:
-        """
-        Check if cached rates are still valid.
-        
-        Returns:
-            True if cache is valid and recent, False otherwise
-        """
-        if not self.cache_time or not self.rates_cache:
-            return False
-        
-        age = (datetime.now() - self.cache_time).total_seconds()
-        is_valid = age < self.CACHE_DURATION
-        
-        if is_valid:
-            hours_old = age / 3600
-            logging.debug(f"Cache is valid ({hours_old:.1f} hours old)")
-        
-        return is_valid
-    
-    def refresh_rates(self) -> bool:
-        """
-        Manually refresh all exchange rates.
-        
-        Returns:
-            True if refresh successful, False otherwise
-        """
-        try:
-            logging.info("Manually refreshing exchange rates...")
-            old_cache = self.rates_cache.copy()
-            self.rates_cache = {}
-            
-            # Fetch rates for all supported currencies
-            for currency in self.SUPPORTED_CURRENCIES:
-                rates = self._fetch_rates_with_fallback(currency)
-                if rates:
-                    self.rates_cache[currency] = rates
-                else:
-                    # Restore from old cache if fetch fails
-                    if currency in old_cache:
-                        self.rates_cache[currency] = old_cache[currency]
-            
-            self.cache_time = datetime.now()
-            self._save_persistent_cache()
-            logging.info("Exchange rates refreshed successfully")
-            return True
-        except Exception as e:
-            logging.error(f"Error refreshing rates: {e}")
-            self.rates_cache = old_cache
-            return False
+    def _is_fresh(self, currency: str) -> bool:
+        """True if the rates of this currency are less than a day old."""
+        read = self.fetched.get(currency)
+        return read is not None and (datetime.now() - read).total_seconds() < self.CACHE_DURATION
     
     def convert_amount(self, amount: float, from_currency: str, to_currency: str = "INR") -> Optional[float]:
         """
@@ -309,24 +262,6 @@ class CurrencyConverter:
             List of currency codes
         """
         return self.SUPPORTED_CURRENCIES.copy()
-    
-    def get_rates_for_currency(self, currency: str) -> Dict[str, float]:
-        """
-        Get all available rates for a specific currency.
-        
-        Args:
-            currency: Currency code to get rates for
-        
-        Returns:
-            Dictionary of rates
-        """
-        if currency not in self.rates_cache:
-            rates = self._fetch_rates_with_fallback(currency)
-            if rates:
-                self.rates_cache[currency] = rates
-                self.cache_time = datetime.now()
-        
-        return self.rates_cache.get(currency, {})
 
 
 # Shared instance: loads saved rates; fetches fresh ones only when a conversion needs them
@@ -361,16 +296,6 @@ def convert_currency(amount: float, from_currency: str, to_currency: str) -> Opt
     """
     return _converter.convert_amount(amount, from_currency, to_currency)
 
-
-def refresh_exchange_rates() -> bool:
-    """
-    Manually refresh exchange rates.
-    Useful to call when needed to update rates outside of normal startup.
-    
-    Returns:
-        True if refresh successful, False otherwise
-    """
-    return _converter.refresh_rates()
 
 
 def get_supported_currencies() -> list:
