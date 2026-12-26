@@ -268,7 +268,7 @@ function found() {
 
 // ---- Drawing and saving ----
 const TABS = [['home', 'Home'], ['groups', 'Groups'], ['add', 'Add'], ['budget', 'Budget'], ['insights', 'Insights']];
-const TOUR = '';
+const TOUR = demo ? '' : ' <a href="simulator.html">Watch a tour</a>';
 const PARENT = { group: 'groups', why: 'groups', pay: 'groups', invite: 'groups', find: 'home', settings: 'home' };
 
 function draw(keepScroll) {
@@ -638,6 +638,7 @@ document.addEventListener('change', async (event) => {
 document.addEventListener('pointermove', readPace);
 document.addEventListener('pointerdown', readPace);
 addEventListener('hashchange', openInvite);
+addEventListener('ask-link', () => demo && dispatchEvent(new CustomEvent('invite-link', { detail: ui.link })));
 // The app can stay open for days, so it starts again when the date has changed.
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !demo && iso(new Date()) !== today) location.reload(); });
 // Another tab changed the data, so show the same here.

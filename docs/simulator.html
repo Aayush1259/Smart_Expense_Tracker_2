@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smart Expense Tracker, a short tour</title>
+<meta name="description" content="Follow one weekend trip: invite friends, scan the bill, split it and pay by QR.">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="simulator.css">
+</head>
+<body>
+<header><strong>Smart Expense Tracker</strong><a href="./">Open the app</a></header>
+<main>
+  <section class="guide">
+    <h1>One weekend trip, seven steps</h1>
+    <p class="lead">Four friends share a cabin. Watch the phone, or tap it yourself. It is the real app with made-up people.</p>
+    <ol id="chapters"></ol>
+  </section>
+  <section class="stage" aria-label="Phones">
+    <p id="now" aria-hidden="true"></p>
+    <figure class="device" id="yours">
+      <div class="phone"><div class="status"><span class="clock">9:41</span><i class="island"></i><svg viewBox="0 0 58 14" aria-hidden="true"><path d="M1 10h2v3H1zM5 7h2v6H5zM9 4h2v9H9zM13 1h2v12h-2z"/><path d="M22 5.5a9 9 0 0 1 12 0l-1.5 1.7a6.7 6.7 0 0 0-9 0zM25 9a4.5 4.5 0 0 1 6 0l-3 3.5z"/><path fill="none" stroke="currentColor" d="M39.5 1.5h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-14a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z"/><path d="M39.5 3.5h12v7h-12z"/></svg></div><iframe src="./?demo=0" title="Your phone"></iframe><i class="bar"></i><i class="finger" hidden></i></div>
+      <figcaption>Your phone</figcaption>
+    </figure>
+    <figure class="device" id="friend" hidden>
+      <div class="phone"><div class="status"><span class="clock">9:41</span><i class="island"></i><svg viewBox="0 0 58 14" aria-hidden="true"><path d="M1 10h2v3H1zM5 7h2v6H5zM9 4h2v9H9zM13 1h2v12h-2z"/><path d="M22 5.5a9 9 0 0 1 12 0l-1.5 1.7a6.7 6.7 0 0 0-9 0zM25 9a4.5 4.5 0 0 1 6 0l-3 3.5z"/><path fill="none" stroke="currentColor" d="M39.5 1.5h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-14a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z"/><path d="M39.5 3.5h12v7h-12z"/></svg></div><iframe title="Leo’s phone"></iframe><i class="bar"></i><i class="finger" hidden></i></div>
+      <figcaption>Leo’s phone</figcaption>
+    </figure>
+  </section>
+</main>
+<section class="results">
+  <h2>What was tested</h2>
+  <dl>
+    <div><dt>81.5%</dt><dd>right category on stores the model never saw. The first version got 20.4%.</dd></div>
+    <div><dt>6 in 800</dt><dd>false warnings on normal expenses. The first version gave 34.</dd></div>
+    <div><dt>1,000</dt><dd>random groups settled with no cent lost.</dd></div>
+    <div><dt>40 of 50</dt><dd>totals read correctly from photos of real receipts. That is why you check a scan before it is saved.</dd></div>
+  </dl>
+  <p>The first three tests used made-up bank lines and spending, so real spending may give different results.</p>
+</section>
+<noscript><p>The tour needs JavaScript.</p></noscript>
+<script type="module" src="simulator.js"></script>
+</body>
+</html>
