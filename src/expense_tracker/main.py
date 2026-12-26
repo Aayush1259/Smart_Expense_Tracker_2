@@ -27,6 +27,7 @@ from .analytics_section import AnalyticsFrame
 from .report import generate_pdf_report, generate_html_report
 from .ml import compare_expenses
 from .modern_theme import ThemeManager, ModernTheme
+from .shared_section import SharedFrame
 
 
 class ToolTip:
@@ -687,8 +688,11 @@ def build_window(root: tk.Tk, db: Database, theme_name: str = "light") -> None:
     root.config(menu=menubar)
     
     # Main content frame with modern padding
-    main_frame = ttk.Frame(root, padding=ModernTheme.SPACING["lg"])
-    main_frame.pack(fill=tk.BOTH, expand=True)
+    tabs = ttk.Notebook(root)
+    tabs.pack(fill=tk.BOTH, expand=True)
+    main_frame = ttk.Frame(tabs, padding=ModernTheme.SPACING["lg"])
+    tabs.add(main_frame, text="My expenses")
+    tabs.add(SharedFrame(tabs, db, on_change=lambda: refresh()), text="Shared")
     
     # Create left and right sections
     left_frame = ttk.Frame(main_frame)
