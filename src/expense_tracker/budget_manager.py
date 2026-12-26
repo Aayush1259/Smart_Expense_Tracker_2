@@ -5,6 +5,7 @@ Handles budget planning, savings goals, and financial tracking features.
 """
 
 import json
+import logging
 from pathlib import Path
 from typing import Dict, List, Optional
 from datetime import datetime, date
@@ -24,38 +25,36 @@ class BudgetManager:
         self.data_dir.mkdir(parents=True, exist_ok=True)
         self.budgets_file = self.data_dir / "budgets.json"
         self.goals_file = self.data_dir / "savings_goals.json"
-        self.budgets = self._load_budgets()
-        self.goals = self._load_goals()
+        self.budgets = self._load(self.budgets_file)
+        self.goals = self._load(self.goals_file)
     
-    def _load_budgets(self) -> Dict:
-        """Load budget data from JSON file."""
-        if self.budgets_file.exists():
-            try:
-                with open(self.budgets_file, 'r') as f:
-                    return json.load(f)
-            except:
-                return {}
+    @staticmethod
+    def _load(file: Path) -> Dict:
+        """Read a file. A damaged one is kept under another name, so saving does not replace it."""
+        if not file.exists():
+            return {}
+        try:
+            data = json.loads(file.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                return data
+        except ValueError:
+            pass
+        file.replace(file.with_suffix(".damaged.json"))
+        logging.warning("%s was damaged. It was kept as %s", file.name, file.with_suffix(".damaged.json").name)
         return {}
+    
+    @staticmethod
+    def _save(file: Path, data: Dict) -> None:
+        """Write a new file first, so a crash can't leave half of one."""
+        new = file.with_suffix(".new")
+        new.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        new.replace(file)
     
     def _save_budgets(self) -> None:
-        """Save budget data to JSON file."""
-        with open(self.budgets_file, 'w') as f:
-            json.dump(self.budgets, f, indent=2)
-    
-    def _load_goals(self) -> Dict:
-        """Load savings goals from JSON file."""
-        if self.goals_file.exists():
-            try:
-                with open(self.goals_file, 'r') as f:
-                    return json.load(f)
-            except:
-                return {}
-        return {}
+        self._save(self.budgets_file, self.budgets)
     
     def _save_goals(self) -> None:
-        """Save savings goals to JSON file."""
-        with open(self.goals_file, 'w') as f:
-            json.dump(self.goals, f, indent=2)
+        self._save(self.goals_file, self.goals)
     
     def set_category_budget(self, category: str, amount: float, period: str = "monthly") -> None:
         """Set budget for a specific category."""
