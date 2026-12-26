@@ -148,11 +148,26 @@ const SCREENS = {
       </div>
       <h2>To settle up</h2><div class="card">${pay.map(([from, to, cents]) => `<div class="row">${avatar(g, from)}<span>${esc(nameOf(g, from))} ${from === g.me ? 'pay' : 'pays'} ${to === g.me ? 'you' : esc(nameOf(g, to))}<small>${money(cents, g.currency)}</small></span>
         <button class="small" data-act="settle" data-from="${from}" data-to="${to}" data-cents="${cents}">Mark as paid</button></div>`).join('') || '<p>Everyone is settled up.</p>'}
+      ${list.length ? `<button class="plain" data-act="why" data-id="${g.me}">Why these amounts?</button>` : ''}
       </div><h2>Shared expenses</h2>${card(list.map((e) => groupRow(g, e)).join('') || '<p>Nothing yet.</p>')}
+      ${list.length ? `<h2>Who paid what</h2>${card(bars(peopleOf(g).map((p) => ({ id: p.id, name: esc(nameOf(g, p.id)), cents: total(list.filter((e) => e.paidBy === p.id)), small: `share ${money(list.reduce((s, e) => s + (e.shares[p.id] || 0), 0), g.currency)}` })).sort((x, y) => y.cents - x.cents), g.currency, 'why'))}` : ''}
       ${live(g.payments).length ? `<h2>Payments</h2>${card(live(g.payments).map((p) => `<div class="row">${avatar(g, p.from)}<span>${esc(nameOf(g, p.from))} paid ${p.to === g.me ? 'you' : esc(nameOf(g, p.to))}<small>${shortDate(p.date)}, ${money(p.cents, g.currency)}</small></span><button class="small" data-act="unpay" data-id="${p.id}">Remove</button></div>`).join(''))}` : ''}
       <h2>People</h2><div class="card">${peopleOf(g).map((p) => `<div class="row">${avatar(g, p.id)}<span>${esc(nameOf(g, p.id))}</span>${inUse(g, p.id) || p.id === g.me ? '' : `<button class="small" data-act="leave" data-id="${p.id}">Remove</button>`}</div>`).join('')}
       <form data-form="person"><div class="with">${`<input id="pname" autocomplete="off" maxlength="40" placeholder="Name" aria-label="Name of a new person">`}<button class="small">Add person</button></div></form></div>
       <button class="plain bad" data-act="drop">Delete this group</button>`;
+  },
+  why() {
+    const g = group(), who = ui.who;
+    let sum = 0;
+    const steps = [
+      ...live(g.expenses).filter((e) => e.paidBy === who || e.shares[who]).map((e) => ({ date: e.date, text: e.text, about: `${e.paidBy === who ? `paid ${money(e.cents, g.currency)}, ` : ''}share ${money(e.shares[who] || 0, g.currency)}`, cents: (e.paidBy === who ? e.cents : 0) - (e.shares[who] || 0) })),
+      ...live(g.payments).filter((p) => p.from === who || p.to === who).map((p) => ({ date: p.date, text: 'Payment', about: `${nameOf(g, p.from)} paid ${nameOf(g, p.to)}`, cents: p.from === who ? p.cents : -p.cents })),
+    ].sort((a, b) => a.date.localeCompare(b.date));
+    const rows = steps.map((s) => { sum += s.cents; return `<tr><td>${esc(s.text)}<small>${shortDate(s.date)}, ${esc(s.about)}</small></td><td>${s.cents < 0 ? '' : '+'}${money(s.cents, g.currency)}</td><td>${money(sum, g.currency)}</td></tr>`; }).join('');
+    return `${top('How this amount was made', money(Math.abs(sum), g.currency), `${esc(nameOf(g, who))} ${who === g.me ? (sum < 0 ? 'owe' : 'are owed') : sum < 0 ? 'owes' : 'is owed'} this`, ['group', g.name])}
+      <label for="who">Show</label><select id="who">${options(peopleOf(g).map((p) => [p.id, nameOf(g, p.id)]), who)}</select>
+      ${card(`<table><thead><tr><th>What</th><th>Change</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>`)}
+      <p class="hint">Then the app joins debts together, so fewer payments are needed. You may pay someone who did not pay for your meal, but the total you pay stays the same.</p>`;
   },
   find() {
     return `${top('All expenses', 'Search', '', ['home', 'Home'])}${field('query', 'Search', ui.query, 'type="search" placeholder="Lunch"')}
@@ -403,6 +418,7 @@ const ACTIONS = {
   use() {
     try { ui.form.amount = plain(readAmount(ui.form.amount)); ui.form.pad = false; ui.message = ''; draw(true); } catch (error) { $('#sum').textContent = error.message; }
   },
+  why: (b) => { ui.who = b.dataset.id || b.dataset.name; go('why'); },
   wipe() {
     if (!confirm('Delete every expense, group and budget on this device? This cannot be undone.')) return;
     forget();
@@ -439,6 +455,7 @@ document.addEventListener('change', async (event) => {
   }
   if (id === 'currency') { change(() => { state.currency = value; }); draw(true); }
   if (id === 'fcategory' || id === 'fwhen') { ui[id === 'fwhen' ? 'when' : 'category'] = value; draw(true); }
+  if (id === 'who') { ui.who = value; draw(true); }
 });
 document.addEventListener('pointermove', readPace);
 document.addEventListener('pointerdown', readPace);
