@@ -122,7 +122,7 @@ def backup_data() -> None:
     messagebox.showinfo("Backup", "Database backup successful!" if success else "Database backup failed.")
 
 
-def restore_data() -> None:
+def restore_data(db: Database) -> None:
     """
     Open a file dialog to restore the database from a backup.
     """
@@ -138,10 +138,10 @@ def restore_data() -> None:
         messagebox.showerror("Restore Error", f"Failed to restore database: {e}")
         return
     if success:
+        db._create_expenses_table()  # adds what a backup from an older version does not have
         messagebox.showinfo(
             "Restore",
-            "Database restored. Your previous data was kept as expense_tracker.before-restore.db.\n"
-            "Please restart the application.",
+            "Database restored. Your previous data was kept as expense_tracker.before-restore.db.",
         )
     else:
         messagebox.showerror("Restore", "Restore failed. The file must be a backup made by Smart Expense Tracker.")
@@ -641,7 +641,7 @@ def build_window(root: tk.Tk, db: Database, theme_name: str = "light") -> None:
     data_menu.add_command(label="Load Sample Data", command=lambda: change_data(load_sample_data))
     data_menu.add_command(label="Export Data", command=export_data_menu)
     data_menu.add_command(label="Backup DB", command=backup_data)
-    data_menu.add_command(label="Restore DB", command=restore_data)
+    data_menu.add_command(label="Restore DB", command=lambda: change_data(restore_data))
     menubar.add_cascade(label="Data", menu=data_menu)
     
     # Reports Menu

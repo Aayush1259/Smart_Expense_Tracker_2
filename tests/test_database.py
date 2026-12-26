@@ -76,3 +76,13 @@ def test_backup_and_restore_use_the_real_database(fresh_db, tmp_path):
 def test_changing_or_deleting_a_missing_expense_is_not_a_success(fresh_db):
     assert not fresh_db.delete_expense(99)
     assert not fresh_db.update_expense(99, "2026-01-16", 300.0, "Food", "Dinner")
+
+
+def test_restore_works_while_the_app_is_open(fresh_db, tmp_path):
+    fresh_db.insert_expense("2026-01-01", 100.0, "Food", "before backup")
+    backup = tmp_path / "backup.db"
+    assert BackupRestore.backup_database(str(fresh_db.db_path), str(backup))
+    fresh_db.insert_expense("2026-01-02", 50.0, "Food", "after backup")
+    assert BackupRestore.restore_database(str(backup), str(fresh_db.db_path))
+    assert [r[4] for r in fresh_db.get_expenses()] == ["before backup"]
+    assert fresh_db.insert_expense("2026-01-03", 5.0, "Food", "new")

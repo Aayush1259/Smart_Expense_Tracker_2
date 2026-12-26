@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import logging
 import re
-import shutil
 import sqlite3
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -167,18 +166,13 @@ class BackupRestore:
     def restore_database(backup_filename: str, db_filename: str) -> bool:
         """Replace the database with a backup, after checking it is an expense database.
 
-        The current database is kept next to it as *.before-restore.db.
+        The current database is kept next to it as *.before-restore.db. Both copies are made
+        by SQLite, so this is safe while the app is open.
         """
         if not is_expense_database(backup_filename):
             logging.error("Restore refused: %s is not an expense database", backup_filename)
             return False
-        try:
-            current = Path(db_filename)
-            if current.exists():
-                shutil.copy2(current, current.with_suffix(".before-restore.db"))
-            shutil.copy2(backup_filename, current)
-            logging.info("Database restored from %s", backup_filename)
-            return True
-        except OSError as e:
-            logging.error("Restore error: %s", e)
+        current = Path(db_filename)
+        if current.exists() and not BackupRestore.backup_database(str(current), str(current.with_suffix(".before-restore.db"))):
             return False
+        return BackupRestore.backup_database(backup_filename, str(current))
