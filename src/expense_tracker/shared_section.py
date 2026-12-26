@@ -66,7 +66,7 @@ class SharedFrame(ttk.Frame):
         self.summary = ttk.Label(right, font=("Segoe UI", 14, "bold"))
         self.summary.pack(anchor="w", pady=(0, 8))
         columns = ("Date", "What for", "Paid by", "Total", "Your share")
-        self.table = ttk.Treeview(right, columns=columns, show="headings", height=10)
+        self.table = ttk.Treeview(right, columns=columns, show="headings", height=6)
         for column in columns:
             self.table.heading(column, text=column)
             self.table.column(column, width=110, anchor="e" if column in ("Total", "Your share") else "w")

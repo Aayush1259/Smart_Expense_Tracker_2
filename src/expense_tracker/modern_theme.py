@@ -16,34 +16,34 @@ class ModernTheme:
     # Color Palettes
     LIGHT_THEME = {
         # Primary Colors
-        "primary": "#3B82F6",         # Modern Blue
-        "primary_dark": "#1E40AF",    # Dark Blue
-        "primary_light": "#DBEAFE",   # Light Blue
+        "primary": "#2340E0",         # Modern Blue
+        "primary_dark": "#172A96",    # Dark Blue
+        "primary_light": "#E8ECFF",   # Light Blue
         
         # Secondary Colors
-        "secondary": "#10B981",       # Emerald Green
+        "secondary": "#0A7350",       # Emerald Green
         "secondary_dark": "#047857",  # Dark Green
         "secondary_light": "#D1FAE5", # Light Green
         
         # Accent Colors
-        "accent": "#F59E0B",          # Amber
-        "danger": "#EF4444",          # Red
-        "success": "#10B981",         # Green
-        "warning": "#F59E0B",         # Amber
-        "info": "#3B82F6",            # Blue
+        "accent": "#9A5B00",          # Amber
+        "danger": "#BF2A2A",          # Red
+        "success": "#0A7350",         # Green
+        "warning": "#9A5B00",         # Amber
+        "info": "#2340E0",            # Blue
         
         # Neutral Colors
         "bg_primary": "#FFFFFF",      # White
-        "bg_secondary": "#F9FAFB",    # Light Gray
-        "bg_tertiary": "#F3F4F6",     # Lighter Gray
-        "text_primary": "#111827",    # Dark Gray
-        "text_secondary": "#4B5563",  # Medium Gray
-        "text_tertiary": "#9CA3AF",   # Light Gray
-        "border": "#E5E7EB",          # Border Gray
+        "bg_secondary": "#F1F3F9",    # Light Gray
+        "bg_tertiary": "#E8ECFF",     # Lighter Gray
+        "text_primary": "#14182B",    # Dark Gray
+        "text_secondary": "#5A6078",  # Medium Gray
+        "text_tertiary": "#6B7189",   # Light Gray
+        "border": "#E3E6EF",          # Border Gray
         
         # Special
         "shadow": "#00000010",
-        "hover_bg": "#F3F4F6",
+        "hover_bg": "#E8ECFF",
     }
     
     DARK_THEME = {
@@ -200,6 +200,12 @@ class ThemeManager:
                 ("disabled", palette["text_tertiary"]),
             ]
         )
+
+        # The lists keep the clam grey without this.
+        self.style.map("TCombobox", fieldbackground=[("readonly", palette["bg_secondary"])],
+                       foreground=[("readonly", palette["text_primary"])])
+        for name in ("TCheckbutton", "TLabelframe", "TLabelframe.Label"):
+            self.style.configure(name, background=palette["bg_primary"], foreground=palette["text_primary"], font=fonts["body_sm"])
         
         # Secondary button style
         self.style.configure(

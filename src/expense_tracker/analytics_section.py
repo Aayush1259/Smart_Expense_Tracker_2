@@ -201,7 +201,7 @@ class AnalyticsFrame(ttk.Frame):
         summary_outer.pack(fill=tk.X, pady=(0, 20), padx=16)
         
         # Shadow layer
-        summary_shadow = tk.Frame(summary_outer, bg="#d0d0d0")
+        summary_shadow = tk.Frame(summary_outer, bg=palette["border"])
         summary_shadow.pack(fill=tk.X, padx=2, pady=2)
         
         summary_card = tk.Frame(summary_shadow, bg=palette["primary"])
@@ -218,7 +218,7 @@ class AnalyticsFrame(ttk.Frame):
         # Summary content
         self.summary_label = tk.Label(
             summary_card, text="", font=("Segoe UI", 11), fg="white",
-            bg=palette["primary"], anchor=tk.W, justify=tk.LEFT
+            bg=palette["primary"], anchor=tk.W, justify=tk.LEFT, wraplength=440
         )
         self.summary_label.pack(fill=tk.X, padx=20, pady=(0, 16))
 
@@ -227,7 +227,7 @@ class AnalyticsFrame(ttk.Frame):
         filter_outer.pack(fill=tk.X, pady=(0, 20), padx=16)
         
         # Shadow layer
-        filter_shadow = tk.Frame(filter_outer, bg="#e0e0e0")
+        filter_shadow = tk.Frame(filter_outer, bg=palette["border"])
         filter_shadow.pack(fill=tk.X, padx=1, pady=1)
         
         filter_card = tk.Frame(filter_shadow, bg=palette["bg_secondary"])
@@ -253,7 +253,7 @@ class AnalyticsFrame(ttk.Frame):
         analysis_outer.pack(fill=tk.X, pady=(0, 20), padx=16)
         
         # Shadow layer
-        analysis_shadow = tk.Frame(analysis_outer, bg="#e0e0e0")
+        analysis_shadow = tk.Frame(analysis_outer, bg=palette["border"])
         analysis_shadow.pack(fill=tk.X, padx=1, pady=1)
         
         analysis_card = tk.Frame(analysis_shadow, bg=palette["bg_secondary"])
@@ -283,7 +283,7 @@ class AnalyticsFrame(ttk.Frame):
         btn_container.pack(side=tk.RIGHT, padx=8)
         
         # Button shadow
-        btn_shadow = tk.Frame(btn_container, bg="#3d7ac7")
+        btn_shadow = tk.Frame(btn_container, bg=palette["primary_dark"])
         btn_shadow.pack(padx=2, pady=2)
         
         analyze_btn = tk.Label(btn_shadow, text="▶ Analyze Data", 
@@ -302,10 +302,10 @@ class AnalyticsFrame(ttk.Frame):
         
         def on_enter(e):
             analyze_btn.config(bg=self._darken_color(palette["success"], 0.9))
-            btn_shadow.config(bg="#2d5a97")
+            btn_shadow.config(bg=palette["primary_dark"])
         def on_leave(e):
             analyze_btn.config(bg=palette["success"])
-            btn_shadow.config(bg="#3d7ac7")
+            btn_shadow.config(bg=palette["primary_dark"])
         
         analyze_btn.bind("<Enter>", on_enter)
         analyze_btn.bind("<Leave>", on_leave)
@@ -315,7 +315,7 @@ class AnalyticsFrame(ttk.Frame):
         control_outer.pack(fill=tk.X, pady=(0, 20), padx=16)
         
         # Shadow layer
-        control_shadow = tk.Frame(control_outer, bg="#e0e0e0")
+        control_shadow = tk.Frame(control_outer, bg=palette["border"])
         control_shadow.pack(fill=tk.X, padx=1, pady=1)
         
         control_card = tk.Frame(control_shadow, bg=palette["bg_secondary"])
@@ -370,7 +370,7 @@ class AnalyticsFrame(ttk.Frame):
         insight_outer.pack(fill=tk.X, pady=(0, 20), padx=16)
         
         # Shadow layer
-        insight_shadow = tk.Frame(insight_outer, bg="#a0d0d0")
+        insight_shadow = tk.Frame(insight_outer, bg=palette["border"])
         insight_shadow.pack(fill=tk.X, padx=2, pady=2)
         
         insight_card = tk.Frame(insight_shadow, bg=palette["info"])
@@ -398,7 +398,7 @@ class AnalyticsFrame(ttk.Frame):
         header_frame = tk.Frame(ai_container, bg=palette["bg_primary"])
         header_frame.pack(fill=tk.X, pady=(0, 16))
         
-        tk.Label(header_frame, text="🤖 AI-Powered Analytics", 
+        tk.Label(header_frame, text="Analytics", 
                 font=("Segoe UI", 18, "bold"), fg=palette["primary"], 
                 bg=palette["bg_primary"]).pack(anchor=tk.W)
         
@@ -413,7 +413,7 @@ class AnalyticsFrame(ttk.Frame):
         # Streamlined feature list  
         ai_buttons = [
             ("📈 Forecast", self.show_forecast, palette["danger"], 
-             "AI predictions"),
+             "Next months"),
             ("📊 Compare", self.show_comparative_analytics, palette["warning"],
              "Track trends"),
             ("💚 Health", self.show_financial_health_card, palette["success"],
@@ -815,7 +815,7 @@ class AnalyticsFrame(ttk.Frame):
         
         self.category_listbox = tk.Listbox(listbox_frame, selectmode=tk.MULTIPLE, 
                                           height=5, exportselection=False,
-                                          bg="white", fg=palette["text_primary"],
+                                          bg=palette["bg_primary"], fg=palette["text_primary"],
                                           selectbackground=palette["primary"],
                                           selectforeground="white",
                                           relief=tk.FLAT, bd=1,
@@ -2239,10 +2239,10 @@ class AnalyticsFrame(ttk.Frame):
         sugg_card.pack(fill=tk.X, pady=(0, 16))
         
         confidence_text = f"{suggestion['confidence']*100:.0f}%"
-        uncertain_text = " - AI is unsure" if suggestion.get('uncertain') else " - High confidence"
+        uncertain_text = " - not sure" if suggestion.get('uncertain') else " - High confidence"
         
         sugg_label = tk.Label(sugg_card, 
-                             text=f"🤖 AI Suggestion: {suggestion['category']} ({confidence_text}){uncertain_text}",
+                             text=f"Suggestion: {suggestion['category']} ({confidence_text}){uncertain_text}",
                              font=("Segoe UI", 10, "bold"), 
                              fg=palette["bg_primary"], 
                              bg=palette["info"] if not suggestion.get('uncertain') else palette["warning"],
@@ -2312,7 +2312,7 @@ class AnalyticsFrame(ttk.Frame):
         btn_outer = tk.Frame(content, bg=palette["bg_primary"])
         btn_outer.pack()
         
-        save_btn = tk.Label(btn_outer, text="💾 Save Feedback & Improve AI", font=("Segoe UI", 11, "bold"),
+        save_btn = tk.Label(btn_outer, text="💾 Save correction", font=("Segoe UI", 11, "bold"),
                            fg=palette["bg_primary"], bg=palette["success"], cursor="hand2")
         save_btn.pack(padx=3, pady=3)
         save_btn.config(padx=30, pady=12)
@@ -2325,7 +2325,7 @@ class AnalyticsFrame(ttk.Frame):
             if desc and chosen_cat:
                 update_category_feedback(desc, chosen_cat)
                 messagebox.showinfo("Success", 
-                    "✅ Feedback saved! The AI will learn from your corrections to improve future categorization.")
+                    "✅ Saved. Later suggestions for the same words will use your correction.")
             else:
                 messagebox.showwarning("Missing Data", 
                     "Please provide at least a description and category to save feedback.")

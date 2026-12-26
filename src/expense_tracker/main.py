@@ -501,7 +501,7 @@ def show_quick_add_dialog(parent: tk.Tk, db: Database, entry_frame) -> None:
     # Get theme colors
     try:
         from .modern_theme import ModernTheme
-        palette = ModernTheme.PALETTE_LIGHT
+        palette = ModernTheme.LIGHT_THEME
     except:
         palette = {"primary": "#4a90e2", "bg_primary": "#ffffff", 
                   "bg_secondary": "#f5f7fa", "success": "#28a745"}
@@ -637,8 +637,8 @@ def build_window(root: tk.Tk, db: Database, theme_name: str = "light") -> None:
     # Application title
     title_label = tk.Label(
         header_frame,
-        text="💰 Smart Expense Tracker",
-        font=("Segoe UI", 24, "bold"),
+        text="Smart Expense Tracker",
+        font=("Segoe UI", 20, "bold"),
         fg=palette["bg_primary"],
         bg=palette["primary"],
         anchor="w",
@@ -720,10 +720,10 @@ def build_window(root: tk.Tk, db: Database, theme_name: str = "light") -> None:
     # Add Quick Add floating button to header
     quick_add_btn = tk.Button(
         header_frame,
-        text="⚡ Quick Add (Ctrl+N)",
+        text="Quick Add (Ctrl+N)",
         command=lambda: show_quick_add_dialog(root, db, entry_frame),
-        bg=palette["success"],
-        fg="white",
+        bg=palette["bg_primary"],
+        fg=palette["primary"],
         font=("Segoe UI", 11, "bold"),
         padx=15,
         pady=8,
