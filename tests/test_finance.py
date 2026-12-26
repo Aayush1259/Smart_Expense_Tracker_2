@@ -51,3 +51,12 @@ def test_budget_suggestion_and_status_use_the_right_months(steady, tmp_path):
     budgets.set_category_budget("Food", 1000)
     later = pd.concat([steady, expenses([(month(-1), 5000, "Food", "booked for next month")])])
     assert budgets.check_budget_status(later)["Food"]["spent"] == 150
+
+
+def test_an_unfinished_month_is_compared_with_the_same_days():
+    data = expenses([(d, 100, "Food", "x") for d in pd.date_range("2026-10-01", "2026-12-10")])
+    current, previous, days = ml.compare_months(data, date(2026, 12, 10))
+    assert (current["amount"].sum(), previous["amount"].sum()) == (1000, 1000)
+    assert days == "Day 1 to 10 of both months"
+    current, previous, days = ml.compare_months(data[data["date"] < "2026-12-01"], date(2026, 12, 10))
+    assert (current["amount"].sum(), previous["amount"].sum(), days) == (3000, 3100, "Whole months")

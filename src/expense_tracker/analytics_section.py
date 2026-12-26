@@ -22,7 +22,7 @@ from .ml import (
     budget_levers, category_health_scores, what_if_projection,
     cashflow_calendar, refresh_insights_bundle, forecast_summary,
     mark_anomaly_expected, goals_projection, vendor_spike_alerts,
-    audit_receipt_fields, load_debts, save_debts, debt_helper_summary,
+    audit_receipt_fields, load_debts, save_debts, debt_helper_summary, compare_months,
     suggest_category_with_uncertainty, update_category_feedback
 )
 from .utils import parse_dates
@@ -2450,24 +2450,15 @@ class AnalyticsFrame(ttk.Frame):
             content = tk.Frame(top, bg=palette["bg_primary"])
             content.pack(fill=tk.BOTH, expand=True, padx=16, pady=16)
             
-            # Calculate month-over-month comparison
-            data['month'] = pd.to_datetime(data['date']).dt.to_period('M')
-            monthly = data.groupby('month').agg({
-                'amount': ['sum', 'count', 'mean']
-            }).reset_index()
-            
-            monthly.columns = ['month', 'total', 'count', 'avg']
-            monthly = monthly.sort_values('month')
-            
-            if len(monthly) < 2:
+            pair = compare_months(data)
+            if pair is None or pair[1].empty:
                 tk.Label(content, text="Need at least 2 months of data for comparison",
                         font=("Segoe UI", 11), fg=palette["text_secondary"],
                         bg=palette["bg_primary"]).pack(pady=40)
                 return
-            
-            # Get last 2 months
-            last_month = monthly.iloc[-1]
-            prev_month = monthly.iloc[-2]
+            last_month, prev_month = ({'total': m['amount'].sum(), 'count': len(m), 'avg': m['amount'].mean()} for m in pair[:2])
+            tk.Label(content, text=pair[2], font=("Segoe UI", 10), fg=palette["text_secondary"],
+                     bg=palette["bg_primary"]).pack(pady=(0, 8))
             
             # Calculate changes
             total_change = last_month['total'] - prev_month['total']
@@ -2490,10 +2481,9 @@ class AnalyticsFrame(ttk.Frame):
                     font=("Segoe UI", 16, "bold"),
                     fg=palette["bg_primary"], bg=palette["info"]).pack(pady=4)
             
-            change_color = palette["danger"] if total_change > 0 else palette["success"]
             change_icon = "↑" if total_change > 0 else "↓"
             tk.Label(total_card, text=f"{change_icon} ₹{abs(total_change):.0f} ({abs(total_change_pct):.1f}%)",
-                    font=("Segoe UI", 9), fg=change_color, bg=palette["info"]).pack(pady=(0, 8))
+                    font=("Segoe UI", 9), fg=palette["bg_primary"], bg=palette["info"]).pack(pady=(0, 8))
             
             # Transaction count card
             count_card = tk.Frame(summary_frame, bg=palette["primary"], bd=0)

@@ -741,43 +741,36 @@ def balance_trend(data: pd.DataFrame) -> Optional[pd.DataFrame]:
         return None
 
 
+def compare_months(data: pd.DataFrame, today: Optional[date] = None) -> Optional[Tuple[pd.DataFrame, pd.DataFrame, str]]:
+    """The newest month, the month before it, and the days that were compared.
+
+    While a month is not over, only the same days of the month before count.
+    """
+    today = pd.Timestamp(today or date.today())
+    data = parse_dates(data, "date")
+    data = data[data["date"] <= today]
+    if data.empty:
+        return None
+    months = data["date"].dt.to_period("M")
+    newest = months.max()
+    current, previous, days = data[months == newest], data[months == newest - 1], "Whole months"
+    if newest == today.to_period("M") and today.day < today.days_in_month:
+        previous = previous[previous["date"].dt.day <= today.day]
+        days = f"Day 1 to {today.day} of both months"
+    return current, previous, days
+
+
 def compare_expenses(data: pd.DataFrame) -> str:
-    """
-    Compare expenses between the last two months with percentage change.
-    
-    Args:
-        data: DataFrame with 'date' and 'amount' columns
-    
-    Returns:
-        Comparison string
-    """
-    try:
-        if not _validate_dataframe(data, min_rows=1, required_columns=['date', 'amount']):
-            return "No data available for comparison."
-        
-        data = parse_dates(data, "date")
-        data.set_index("date", inplace=True)
-        monthly = data.resample("ME").sum()
-        
-        if len(monthly) < 2:
-            return "Not enough data for comparison."
-        
-        current = monthly.iloc[-1]["amount"]
-        previous = monthly.iloc[-2]["amount"]
-        
-        if previous == 0:
-            return "No expenses in the previous month to compare."
-        
-        change = ((current - previous) / previous) * 100
-        suggestion = ("Great job! Your expenses decreased." if change < 0 
-                    else "Your expenses increased. Consider reviewing your spending habits.")
-        
-        return (f"Current: {format_currency(current)}, Previous: {format_currency(previous)}, "
-                f"Change: {change:.2f}%. {suggestion}")
-        
-    except Exception as e:
-        logging.error(f"Error comparing expenses: {e}")
-        return "Error comparing expenses."
+    """Compare the newest month with the one before it, in words."""
+    if not _validate_dataframe(data, min_rows=1, required_columns=['date', 'amount']):
+        return "No data available for comparison."
+    pair = compare_months(data)
+    if pair is None or pair[1].empty:
+        return "No expenses in the previous month to compare."
+    current, previous, days = pair
+    now, before = current["amount"].sum(), previous["amount"].sum()
+    return (f"{days}.\nNow: {format_currency(now)}\nMonth before: {format_currency(before)}\n"
+            f"Change: {(now - before) / before * 100:+.1f}%")
 
 
 def audit_receipt_fields(extracted: Dict[str, str]) -> List[Dict[str, any]]:
