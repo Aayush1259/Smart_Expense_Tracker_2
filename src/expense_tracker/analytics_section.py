@@ -876,7 +876,7 @@ class AnalyticsFrame(ttk.Frame):
                 return
 
             self._clear_charts()
-            fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5))
+            fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(6, 6.6))
             sns.set_style("whitegrid")
             palette = self.theme_manager.current_palette
             sns.set_palette([palette["danger"], palette["warning"], palette["info"]])
@@ -887,8 +887,6 @@ class AnalyticsFrame(ttk.Frame):
             self.plot_barchart(ax1, df_resampled, label)
             self.plot_pie_chart(ax2, data.reset_index())
             
-            # Better layout with more space for labels
-            fig.subplots_adjust(left=0.12, right=0.95, top=0.92, bottom=0.15, wspace=0.3)
             fig.tight_layout(pad=2.0)
             self.plot_canvas(fig)
         except Exception as e:
@@ -951,7 +949,6 @@ class AnalyticsFrame(ttk.Frame):
             names = df.index.strftime(style)
             bars = ax.bar(names, df["amount"], color=palette["primary"], edgecolor='white', linewidth=1.5)
             ax.set_title(f"{label} Expense Trend", fontsize=14, fontweight="bold", color=palette["primary"], pad=15)
-            ax.set_xlabel("Date", fontsize=11, fontweight="bold")
             ax.set_ylabel("Total Amount (₹)", fontsize=11, fontweight="bold")
 
             ax.set_xticks(range(0, len(names), len(names) // 12 + 1))
@@ -1004,7 +1001,7 @@ class AnalyticsFrame(ttk.Frame):
                 wedges, texts, autotexts = ax.pie(
                     cat_totals, 
                     labels=None,  # Don't show labels initially
-                    autopct='%1.1f%%',
+                    autopct=lambda share: f'{share:.0f}%' if share >= 5 else '',  # small slices have no room
                     startangle=90, 
                     colors=colors, 
                     explode=explode,
@@ -1014,7 +1011,7 @@ class AnalyticsFrame(ttk.Frame):
                         'fontweight': 'bold',
                         'ha': 'center'
                     },
-                    pctdistance=0.85,
+                    pctdistance=0.75,
                     wedgeprops={
                         'edgecolor': 'white',
                         'linewidth': 1.5
@@ -1025,13 +1022,12 @@ class AnalyticsFrame(ttk.Frame):
                 ax.legend(
                     cat_totals.index,
                     loc='center left',
-                    bbox_to_anchor=(1, 0, 0.5, 1),
-                    fontsize=9,
-                    frameon=True,
-                    fancybox=True,
-                    shadow=True
+                    bbox_to_anchor=(0.98, 0.5),
+                    fontsize=8,
+                    frameon=False,
                 )
                 
+                ax.set_anchor("W")  # leaves room for the legend
                 ax.set_title("Expense Distribution by Category", fontsize=14, fontweight="bold", color=palette["primary"], pad=15)
                 
         except Exception as e:
@@ -2404,9 +2400,20 @@ class AnalyticsFrame(ttk.Frame):
                 plt.close(self.current_figure)
             
             self.current_figure = figure
+            width = self.canvas_frame.winfo_width()
+            if width > 100:  # 1 before the window is shown
+                figure.set_size_inches(width / figure.dpi, figure.get_figheight())
+                figure.tight_layout(pad=1.5)
+            # Without a fixed height the empty frame shrinks the chart to one pixel.
+            self.canvas_frame.pack_propagate(False)
+            self.canvas_frame.configure(height=int(figure.get_figheight() * figure.dpi))
             self.current_canvas = FigureCanvasTkAgg(figure, master=self.canvas_frame)
             self.current_canvas.draw()
             self.current_canvas.get_tk_widget().pack(fill=tk.BOTH, expand=True)
+            # The charts are below the buttons, so scroll down to them.
+            self.update_idletasks()
+            self.scroll_canvas.configure(scrollregion=self.scroll_canvas.bbox("all"))
+            self.scroll_canvas.yview_moveto(self.canvas_frame.winfo_y() / self.scrollable_frame.winfo_reqheight())
         except Exception as e:
             logging.error(f"Error plotting canvas: {e}")
             plt.close(figure)

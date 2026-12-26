@@ -44,3 +44,17 @@ def test_bars_can_be_seen(frame, monkeypatch, kind):
     frame.show_analysis()
     assert frame.errors == []
     assert min(bar.get_width() for bar in figures[0].axes[0].patches) >= 0.8
+
+
+def test_chart_fits_and_is_not_flat(frame):
+    window = frame.winfo_toplevel()
+    window.geometry("700x700")
+    frame.pack(fill="both", expand=True)
+    window.attributes("-alpha", 0)  # shown so it has a real size, but see-through
+    window.deiconify()
+    window.update()
+    frame.show_analysis()
+    window.update()
+    chart = frame.current_canvas.get_tk_widget()
+    assert chart.winfo_height() > 400
+    assert chart.winfo_width() <= frame.winfo_width()
