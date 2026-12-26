@@ -655,3 +655,4 @@ try {
   model = await answer.json();
   if (ui.screen === 'add') update();
 } catch { toast('The category suggestions did not load. You can still choose one.'); }
+if ('serviceWorker' in navigator && !demo) navigator.serviceWorker.register('offline.js');
