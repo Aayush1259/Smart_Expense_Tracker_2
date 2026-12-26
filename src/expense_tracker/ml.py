@@ -601,38 +601,17 @@ def goal_based_budget_recommendation(data: pd.DataFrame, savings_goal: float = 0
 
 
 def budget_levers(data: pd.DataFrame, savings_goal: float = 0.0) -> List[Dict[str, any]]:
-    """Suggest per-category lever cuts and estimated monthly savings."""
-    try:
-        if not _validate_dataframe(data, min_rows=1, required_columns=['date', 'category', 'amount']):
-            return []
-        data = parse_dates(data.copy(), "date")
-        data.set_index("date", inplace=True)
-        monthly = data.groupby("category").resample("ME").sum()["amount"].reset_index()
-        avg_by_cat = monthly.groupby("category")['amount'].mean()
-        levers = []
-        for cat, avg in avg_by_cat.items():
-            for cut_pct in (0.05, 0.1, 0.15, 0.2):
-                savings = float(avg * cut_pct)
-                levers.append({
-                    "category": cat,
-                    "cut_pct": cut_pct,
-                    "savings": savings,
-                    "new_cap": float(avg * (1 - cut_pct))
-                })
-        levers.sort(key=lambda x: x["savings"], reverse=True)
-        if savings_goal > 0:
-            total = 0.0
-            selected = []
-            for lever in levers:
-                if total >= savings_goal:
-                    break
-                selected.append(lever)
-                total += lever["savings"]
-            return selected
-        return levers[:10]
-    except Exception as e:
-        logging.error(f"Error building budget levers: {e}")
+    """Suggest one cut per category, 5% to 20%, starting with the biggest one, until the goal is reached."""
+    if not _validate_dataframe(data, min_rows=1, required_columns=['date', 'category', 'amount']):
         return []
+    levers, left = [], savings_goal
+    for cat, avg in average_month(data).sort_values(ascending=False).items():
+        if savings_goal > 0 and left <= 0:
+            break
+        cut = 0.1 if savings_goal <= 0 else next((c for c in (0.05, 0.1, 0.15, 0.2) if avg * c >= left), 0.2)
+        levers.append({"category": cat, "cut_pct": cut, "savings": float(avg * cut), "new_cap": float(avg * (1 - cut))})
+        left -= avg * cut
+    return levers
 
 
 def smart_expense_insights(data: pd.DataFrame) -> str:

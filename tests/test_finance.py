@@ -65,3 +65,9 @@ def test_an_unfinished_month_is_compared_with_the_same_days():
 def test_what_if_starts_from_an_average_month(steady):
     result = ml.what_if_projection(steady, {"Food": 0.1})
     assert (result["baseline"], result["net"]) == (pytest.approx(5000), pytest.approx(300))
+
+
+def test_savings_are_counted_once_per_category(steady):
+    levers = ml.budget_levers(steady, 700)
+    assert [(lever["category"], lever["cut_pct"]) for lever in levers] == [("Food", 0.2), ("Housing", 0.05)]
+    assert sum(lever["savings"] for lever in ml.budget_levers(steady, 99999)) == pytest.approx(1000)

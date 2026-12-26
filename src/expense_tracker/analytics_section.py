@@ -1166,7 +1166,8 @@ class AnalyticsFrame(ttk.Frame):
             self.plot_canvas(fig)
 
             if levers:
-                lines = [f"{l['category']}: -{int(l['cut_pct']*100)}% → save ₹{l['savings']:.0f}" for l in levers[:5]]
+                lines = [f"{l['category']}: -{l['cut_pct']:.0%} → save ₹{l['savings']:.0f}" for l in levers[:5]]
+                lines.append(f"Together: ₹{sum(l['savings'] for l in levers[:5]):.0f} a month")
                 messagebox.showinfo("Levers", "\n".join(lines))
         except Exception as e:
             logging.error(f"Error in show_budget_recommendation: {e}")
