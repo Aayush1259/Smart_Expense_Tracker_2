@@ -1,0 +1,53 @@
+"""The money calculations, checked against answers worked out by hand."""
+from datetime import date
+
+import pandas as pd
+import pytest
+from dateutil.relativedelta import relativedelta
+
+from expense_tracker import ml
+from expense_tracker.budget_manager import BudgetManager
+
+THIS_MONTH = date.today().replace(day=1)
+
+
+def month(back, day=1):
+    return THIS_MONTH - relativedelta(months=back) + relativedelta(days=day - 1)
+
+
+def expenses(rows):
+    data = pd.DataFrame(rows, columns=["date", "amount", "category", "description"])
+    return data.assign(date=pd.to_datetime(data["date"]))
+
+
+@pytest.fixture
+def steady():
+    """14 months of rent 2000 and 20 lunches of 150. The current month has only just started."""
+    rows = [(month(0), 150, "Food", "lunch")]
+    for back in range(1, 15):
+        rows.append((month(back), 2000, "Housing", "rent"))
+        rows += [(month(back, day), 150, "Food", "lunch") for day in range(1, 21)]
+    return expenses(rows)
+
+
+def test_a_steady_month_is_forecast_at_the_same_amount(steady):
+    result = ml.forecast_expenses_enhanced(steady, [1])[1]
+    assert result["forecast"].iloc[0] == pytest.approx(5000)
+    assert result["date"].iloc[0].strftime("%Y-%m") == THIS_MONTH.strftime("%Y-%m")
+
+
+def test_an_average_month_counts_months_without_spending():
+    data = expenses([(month(4), 400, "Food", "x"), (month(1), 1200, "Shopping", "x"), (month(0), 9, "Food", "x")])
+    assert ml.average_month(data).to_dict() == {"Food": 100, "Shopping": 300}
+
+
+def test_health_grades_ignore_the_unfinished_month(steady):
+    assert {s["category"]: s["grade"] for s in ml.category_health_scores(steady)} == {"Food": "B", "Housing": "B"}
+
+
+def test_budget_suggestion_and_status_use_the_right_months(steady, tmp_path):
+    budgets = BudgetManager(str(tmp_path))
+    assert budgets.suggest_budget_adjustments(steady)["Food"]["suggested"] == pytest.approx(3300)
+    budgets.set_category_budget("Food", 1000)
+    later = pd.concat([steady, expenses([(month(-1), 5000, "Food", "booked for next month")])])
+    assert budgets.check_budget_status(later)["Food"]["spent"] == 150

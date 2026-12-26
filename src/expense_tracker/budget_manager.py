@@ -11,6 +11,8 @@ from datetime import datetime, date
 from dateutil.relativedelta import relativedelta
 import pandas as pd
 
+from .ml import average_month
+
 
 class BudgetManager:
     """Manages budgets and savings goals for the expense tracker."""
@@ -90,7 +92,8 @@ class BudgetManager:
         if current_month:
             today = date.today()
             first_day = today.replace(day=1)
-            expenses_df = expenses_df[pd.to_datetime(expenses_df['date']) >= pd.to_datetime(first_day)]
+            days = pd.to_datetime(expenses_df['date'])
+            expenses_df = expenses_df[(days >= pd.Timestamp(first_day)) & (days < pd.Timestamp(first_day + relativedelta(months=1)))]
         
         # Calculate spending by category
         spending = expenses_df.groupby('category')['amount'].sum().to_dict()
@@ -241,13 +244,11 @@ class BudgetManager:
         if expenses_df.empty:
             return {}
         
-        # Calculate average spending per category over recent months
-        cutoff_date = datetime.now() - relativedelta(months=months)
-        recent = expenses_df[pd.to_datetime(expenses_df['date']) >= cutoff_date]
-        
-        # Group by category and month
-        recent['month'] = pd.to_datetime(recent['date']).dt.to_period('M')
-        monthly_avg = recent.groupby(['category', 'month'])['amount'].sum().groupby('category').mean()
+        first = pd.Timestamp(date.today().replace(day=1) - relativedelta(months=months))
+        recent = expenses_df[pd.to_datetime(expenses_df['date']) >= first]
+        if recent.empty:
+            return {}
+        monthly_avg = average_month(recent)
         
         suggestions = {}
         for category, avg_spending in monthly_avg.items():

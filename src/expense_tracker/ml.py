@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 from pathlib import Path
 import json
+from datetime import date
 from sklearn.linear_model import LinearRegression
 from .categories import MIN_CONFIDENCE, category_chances, suggest_category
 from .utils import parse_dates
@@ -97,6 +98,21 @@ def _validate_dataframe(data: pd.DataFrame, min_rows: int = 1, required_columns:
     return True
 
 
+def finished_months(data: pd.DataFrame, today: Optional[date] = None) -> pd.DataFrame:
+    """Leave out the current month. It is not over, so its total looks too low."""
+    data = parse_dates(data, "date")
+    return data[data["date"] < pd.Timestamp(today or date.today()).replace(day=1)]
+
+
+def average_month(data: pd.DataFrame) -> pd.Series:
+    """Average spending in one month for each category. A month without any counts as zero."""
+    done = finished_months(data)
+    if done.empty:
+        done = parse_dates(data, "date")
+    months = done["date"].dt.to_period("M")
+    return done.groupby("category")["amount"].sum() / ((months.max() - months.min()).n + 1)
+
+
 def forecast_expenses(data: pd.DataFrame, periods: int = 1) -> Optional[pd.DataFrame]:
     """
     Baseline monthly linear regression forecast (kept for compatibility).
@@ -121,9 +137,8 @@ def forecast_expenses_enhanced(data: pd.DataFrame, horizons: List[int] = None) -
             logging.error("Cannot forecast: insufficient data")
             return {}
 
-        data = parse_dates(data, "date")
-        df = data.copy().set_index("date")
-        monthly = df.resample("ME").sum().reset_index()
+        df = finished_months(data).set_index("date")
+        monthly = df[["amount"]].resample("ME").sum().reset_index()
         if len(monthly) < MIN_FORECAST_MONTHS:
             logging.info("Forecast needs at least %d months of history; have %d", MIN_FORECAST_MONTHS, len(monthly))
             return {}
@@ -150,8 +165,8 @@ def forecast_expenses_enhanced(data: pd.DataFrame, horizons: List[int] = None) -
             future_dates = pd.date_range(last_date + pd.offsets.MonthBegin(1), periods=h, freq="ME")
             df_out = pd.DataFrame({
                 "date": future_dates,
-                "forecast": pred,
-                "lower": pred - margin,
+                "forecast": np.maximum(pred, 0),
+                "lower": np.maximum(pred - margin, 0),
                 "upper": pred + margin,
             })
             results[h] = df_out
@@ -194,8 +209,8 @@ def forecast_expenses_daily_enhanced(data: pd.DataFrame, horizons_days: List[int
             future_dates = pd.date_range(last_date + pd.Timedelta(days=1), periods=h, freq="D")
             df_out = pd.DataFrame({
                 "date": future_dates,
-                "forecast": pred,
-                "lower": pred - margin,
+                "forecast": np.maximum(pred, 0),
+                "lower": np.maximum(pred - margin, 0),
                 "upper": pred + margin,
             })
             results[h] = df_out
@@ -416,18 +431,19 @@ def category_health_scores(data: pd.DataFrame) -> List[Dict[str, any]]:
     try:
         if not _validate_dataframe(data, min_rows=3, required_columns=['date', 'amount', 'category']):
             return []
-        df = parse_dates(data.copy(), "date")
-        df.set_index("date", inplace=True)
-        monthly = df.groupby("category").resample("ME").sum()["amount"].reset_index()
-        weekly = df.groupby("category").resample("W-MON").sum()["amount"].reset_index()
+        df = finished_months(data)
+        if df.empty:
+            return []
+        by_month = df.groupby([df["date"].dt.to_period("M"), "category"])["amount"].sum().unstack(fill_value=0)
+        by_month = by_month.reindex(pd.period_range(by_month.index.min(), by_month.index.max(), freq="M"), fill_value=0)
+        if len(by_month) < 2:
+            return []
+        weekly = df.set_index("date").groupby("category").resample("W-MON").sum()["amount"].reset_index()
         scores = []
-        for cat, grp in monthly.groupby("category"):
-            if len(grp) < 2:
-                continue
-            grp = grp.sort_values("date")
-            recent = grp.iloc[-1]["amount"]
-            avg = grp["amount"].mean()
-            std = grp["amount"].std() if len(grp) > 1 else 0
+        for cat in by_month:
+            recent = by_month[cat].iloc[-1]
+            avg = by_month[cat].mean()
+            std = by_month[cat].std()
             ratio = recent / avg if avg > 0 else 1
             weekly_delta = None
             if cat in weekly["category"].unique():
@@ -555,14 +571,7 @@ def goal_based_budget_recommendation(data: pd.DataFrame, savings_goal: float = 0
             logging.error("Cannot provide recommendations: invalid data")
             return {}
 
-        data = parse_dates(data, "date")
-        data.set_index("date", inplace=True)
-        monthly = data.groupby("category").resample("ME").sum()["amount"].reset_index()
-        if monthly.empty:
-            logging.warning("No monthly data available for recommendations")
-            return {}
-
-        avg_by_cat = monthly.groupby("category")["amount"].mean()
+        avg_by_cat = average_month(data)
         total_avg = avg_by_cat.sum()
         if total_avg <= 0:
             return {}
