@@ -946,17 +946,16 @@ class AnalyticsFrame(ttk.Frame):
                 ax.text(0.5, 0.5, "No data", ha="center", va="center", color=palette["primary"], fontsize=12)
                 return
 
-            bars = ax.bar(df.index, df["amount"], color=palette["primary"], edgecolor='white', linewidth=1.5)
+            # Text labels: on a date axis each bar is less than one day wide and cannot be seen.
+            style = {"Weekly": "%d %b %y", "Monthly": "%b %y", "Yearly": "%Y"}[label]
+            names = df.index.strftime(style)
+            bars = ax.bar(names, df["amount"], color=palette["primary"], edgecolor='white', linewidth=1.5)
             ax.set_title(f"{label} Expense Trend", fontsize=14, fontweight="bold", color=palette["primary"], pad=15)
             ax.set_xlabel("Date", fontsize=11, fontweight="bold")
             ax.set_ylabel("Total Amount (₹)", fontsize=11, fontweight="bold")
 
-            # Improve x-axis label handling
-            locator = mdates.AutoDateLocator()
-            formatter = mdates.ConciseDateFormatter(locator)
-            ax.xaxis.set_major_locator(locator)
-            ax.xaxis.set_major_formatter(formatter)
-            
+            ax.set_xticks(range(0, len(names), len(names) // 12 + 1))
+
             # Rotate x-axis labels to prevent overlap
             for label in ax.get_xticklabels():
                 label.set_rotation(45)

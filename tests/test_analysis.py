@@ -34,3 +34,13 @@ def test_every_button_works(frame, caplog):
             getattr(frame, name)()
     assert frame.errors == []
     assert [r.getMessage() for r in caplog.records] == []
+
+
+@pytest.mark.parametrize("kind", ["Weekly", "Monthly", "Yearly"])
+def test_bars_can_be_seen(frame, monkeypatch, kind):
+    figures = []
+    monkeypatch.setattr(frame, "plot_canvas", figures.append)
+    frame.analysis_type.set(kind)
+    frame.show_analysis()
+    assert frame.errors == []
+    assert min(bar.get_width() for bar in figures[0].axes[0].patches) >= 0.8
