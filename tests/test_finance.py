@@ -71,3 +71,7 @@ def test_savings_are_counted_once_per_category(steady):
     levers = ml.budget_levers(steady, 700)
     assert [(lever["category"], lever["cut_pct"]) for lever in levers] == [("Food", 0.2), ("Housing", 0.05)]
     assert sum(lever["savings"] for lever in ml.budget_levers(steady, 99999)) == pytest.approx(1000)
+
+
+def test_a_savings_goal_lowers_what_can_be_spent(steady):
+    assert ml.goals_projection(steady, 500) == {"baseline": pytest.approx(5000), "target_spend": pytest.approx(4500)}

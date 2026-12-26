@@ -495,24 +495,12 @@ def what_if_projection(data: pd.DataFrame, adjustments: Dict[str, float], income
         return {}
 
 
-def goals_projection(data: pd.DataFrame, savings_goal: float, income: float = 0.0) -> Dict[str, float]:
-    """Project month-end balance given a savings goal and optional income."""
-    try:
-        if savings_goal <= 0:
-            return {}
-        if not _validate_dataframe(data, min_rows=1, required_columns=['amount']):
-            return {}
-        monthly_spend = data.groupby(data["date"].dt.to_period("M"))['amount'].sum()
-        baseline = monthly_spend.mean() if not monthly_spend.empty else data['amount'].mean()
-        target_spend = max(baseline - savings_goal, baseline * 0.25)
-        return {
-            "baseline": float(baseline),
-            "target_spend": float(target_spend),
-            "projected_balance": float(income - target_spend)
-        }
-    except Exception as e:
-        logging.error(f"Error computing goals projection: {e}")
+def goals_projection(data: pd.DataFrame, savings_goal: float) -> Dict[str, float]:
+    """What is left to spend in an average month after saving the goal. Below zero means the goal is too high."""
+    if savings_goal <= 0 or not _validate_dataframe(data, min_rows=1, required_columns=['date', 'category', 'amount']):
         return {}
+    baseline = float(average_month(data).sum())
+    return {"baseline": baseline, "target_spend": baseline - savings_goal}
 
 
 def cashflow_calendar(data: pd.DataFrame) -> List[Dict[str, any]]:

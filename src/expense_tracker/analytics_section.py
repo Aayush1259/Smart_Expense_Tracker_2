@@ -1470,9 +1470,11 @@ class AnalyticsFrame(ttk.Frame):
             if not proj:
                 messagebox.showinfo("Goal", "Not enough data to project.")
                 return
-            msg = (f"Baseline spend: ₹{proj['baseline']:.0f}\n"
-                   f"Target spend: ₹{proj['target_spend']:.0f}\n"
-                   f"Projected balance (goal): ₹{proj['projected_balance']:.0f}")
+            msg = f"You spend ₹{proj['baseline']:,.0f} in an average month.\n"
+            if proj["target_spend"] > 0:
+                msg += f"To save ₹{goal_val:,.0f} more, spend ₹{proj['target_spend']:,.0f}."
+            else:
+                msg += "Spending less can't save that much. Choose a smaller goal."
             messagebox.showinfo("Goal Projection", msg)
         except Exception as e:
             logging.error(f"Error in goals projection: {e}")
