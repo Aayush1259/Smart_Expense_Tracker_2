@@ -99,3 +99,14 @@ def test_restore_keeps_a_copy_of_the_current_database(fresh_db, tmp_path):
     fresh_db.conn = None
     assert BackupRestore.restore_database(str(backup), str(fresh_db.db_path))
     assert fresh_db.db_path.with_suffix(".before-restore.db").exists()
+
+
+@pytest.mark.parametrize(("written", "saved"), [
+    (["05/12/2025", "25/12/2025"], ["2025-12-05", "2025-12-25"]),
+    (["05/12/2025", "12/25/2025"], ["2025-05-12", "2025-12-25"]),
+    (["05-12-2025", "2025-11-03"], ["2025-11-03", "2025-12-05"]),
+])
+def test_dates_are_read_the_way_the_file_writes_them(fresh_db, tmp_path, written, saved):
+    rows = [{"date": d, "amount": 5, "category": "Food", "description": "x"} for d in written]
+    assert Import(fresh_db).from_csv(write_csv(tmp_path / "d.csv", rows))
+    assert sorted(r[1] for r in fresh_db.get_expenses()) == saved

@@ -10,6 +10,7 @@ file that really is an expense database and keeps a copy of the current one firs
 from __future__ import annotations
 
 import logging
+import re
 import shutil
 import sqlite3
 from dataclasses import dataclass, field
@@ -77,8 +78,9 @@ class Import:
             result.errors.append(f"Missing required columns: {', '.join(missing)}")
             return False
 
+        day_first = _is_day_first(df["date"])
         for _, row in df[REQUIRED_COLUMNS].iterrows():
-            day = _parse_date(row["date"])
+            day = _parse_date(row["date"], day_first)
             amount = _parse_amount(row["amount"])
             category = "" if pd.isna(row["category"]) else str(row["category"]).strip()
             description = "" if pd.isna(row["description"]) else str(row["description"]).strip()
@@ -93,11 +95,24 @@ class Import:
         return result.ok
 
 
-def _parse_date(value: Any) -> str | None:
+_NUMERIC_DATE = re.compile(r"\s*(\d{1,2})[/.-](\d{1,2})[/.-]\d")
+
+
+def _is_day_first(values: Any) -> bool:
+    """05/12/2026 can be 5 December or May 12. Another date in the same file often shows which.
+
+    If none does, the day is read first, as it is written in India.
+    """
+    dates = [m for m in (_NUMERIC_DATE.match(str(v)) for v in values) if m]
+    return any(int(m[1]) > 12 for m in dates) or not any(int(m[2]) > 12 for m in dates)
+
+
+def _parse_date(value: Any, day_first: bool = True) -> str | None:
     """Accept dates as text or as spreadsheet dates; return YYYY-MM-DD or None."""
     if value is None or (not isinstance(value, str) and pd.isna(value)):
         return None
-    parsed = pd.to_datetime(value, errors="coerce")
+    day_first = day_first and bool(_NUMERIC_DATE.match(str(value)))
+    parsed = pd.to_datetime(value, errors="coerce", dayfirst=day_first)
     return None if pd.isna(parsed) else parsed.strftime("%Y-%m-%d")
 
 
