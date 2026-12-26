@@ -38,4 +38,11 @@ def test_unusual_amount_is_flagged():
 
 def test_categorise_common_descriptions():
     assert ml.categorize_expense("Uber ride to airport") == "Transport"
-    assert isinstance(ml.categorize_expense("something unrecognisable"), str)
+    assert ml.categorize_expense("lunch with Mia") == "Food"
+    assert ml.categorize_expense("rent") == "Housing"
+
+
+def test_category_is_left_open_when_unsure():
+    assert ml.categorize_expense("zzqx") is None
+    assert ml.categorize_expense("") is None
+    assert ml.suggest_category_with_uncertainty("zzqx")["uncertain"]

@@ -13,9 +13,8 @@ import pandas as pd
 from pathlib import Path
 import json
 from sklearn.linear_model import LinearRegression
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.naive_bayes import MultinomialNB
 from sklearn.ensemble import IsolationForest
+from .categories import MIN_CONFIDENCE, category_chances, suggest_category
 from .utils import parse_dates
 
 from .paths import data_dir
@@ -221,53 +220,9 @@ def forecast_summary(forecast_df: pd.DataFrame) -> str:
         return "Forecast insight unavailable."
 
 
-def categorize_expense(description: str) -> str:
-    """
-    Categorize an expense based on its description using Naive Bayes classifier.
-    
-    Args:
-        description: Expense description text
-    
-    Returns:
-        Category string
-    """
-    try:
-        if not description or not isinstance(description, str):
-            logging.warning("Invalid description provided")
-            return "Other"
-        
-        description = description.strip()
-        if not description:
-            return "Other"
-        
-        texts = [
-            "lunch restaurant food dinner",
-            "uber taxi bus transport",
-            "rent apartment housing",
-            "electricity water utilities",
-            "movie cinema entertainment",
-            "doctor hospital healthcare",
-            "books school education",
-            "shopping mall clothes",
-            "insurance policy",
-            "miscellaneous"
-        ]
-        labels = [
-            "Food", "Transport", "Housing", "Utilities", "Entertainment", 
-            "Healthcare", "Education", "Shopping", "Insurance", "Other"
-        ]
-        
-        vec = TfidfVectorizer()
-        X_train = vec.fit_transform(texts)
-        clf = MultinomialNB()
-        clf.fit(X_train, labels)
-        X_input = vec.transform([description])
-        prediction = clf.predict(X_input)
-        return prediction[0] if prediction.size > 0 else "Other"
-        
-    except Exception as e:
-        logging.error(f"Error categorizing expense: {e}")
-        return "Other"
+def categorize_expense(description: str) -> Optional[str]:
+    """Return a category, or None when the model is not sure enough."""
+    return suggest_category(description)
 
 
 def update_category_feedback(description: str, category: str, amount: float = 0.0) -> None:
@@ -299,19 +254,6 @@ def _feedback_bias(description: str) -> Dict[str, float]:
         for cat, c in tok_counts.items():
             scores[cat] = scores.get(cat, 0) + float(c)
     return scores
-
-
-def enhanced_categorize_expense(description: str) -> str:
-    """
-    Categorize an expense using advanced NLP techniques.
-    
-    Args:
-        description: Expense description text
-    
-    Returns:
-        Category string
-    """
-    return categorize_expense(description)
 
 
 def is_unusual_amount(new_amount: float, hist: pd.Series) -> bool:
@@ -419,57 +361,22 @@ def detect_recent_anomalies(data: pd.DataFrame, max_items: int = 10) -> List[Dic
 
 
 def categorize_expense_with_confidence(description: str) -> Tuple[str, float]:
-    """Return category and a simple confidence score using TF-IDF + NB."""
-    try:
-        if not description or not isinstance(description, str):
-            return "Other", 0.0
-        description = description.strip()
-        if not description:
-            return "Other", 0.0
-        texts = [
-            "lunch restaurant food dinner",
-            "uber taxi bus transport",
-            "rent apartment housing",
-            "electricity water utilities",
-            "movie cinema entertainment",
-            "doctor hospital healthcare",
-            "books school education",
-            "shopping mall clothes",
-            "insurance policy",
-            "miscellaneous"
-        ]
-        labels = [
-            "Food", "Transport", "Housing", "Utilities", "Entertainment",
-            "Healthcare", "Education", "Shopping", "Insurance", "Other"
-        ]
-        vec = TfidfVectorizer()
-        X_train = vec.fit_transform(texts)
-        clf = MultinomialNB()
-        clf.fit(X_train, labels)
-        X_input = vec.transform([description])
-        proba = clf.predict_proba(X_input)[0]
-
-        # Apply lightweight feedback bias
-        bias = _feedback_bias(description)
-        if bias:
-            bias_vec = np.zeros_like(proba)
-            for i, cls in enumerate(clf.classes_):
-                bias_vec[i] = bias.get(cls, 0.0)
-            if bias_vec.sum() > 0:
-                bias_norm = bias_vec / bias_vec.sum()
-                proba = 0.8 * proba + 0.2 * bias_norm
-
-        idx = proba.argmax()
-        return clf.classes_[idx], float(proba[idx])
-    except Exception as e:
-        logging.error(f"Error categorize with confidence: {e}")
+    """Return the most likely category and its chance, adjusted by what the user corrected before."""
+    chances = category_chances(description)
+    if not chances:
         return "Other", 0.0
+    bias = _feedback_bias(description)
+    total = sum(bias.values())
+    if total:
+        chances = {name: 0.8 * chance + 0.2 * bias.get(name, 0.0) / total for name, chance in chances.items()}
+    best = max(chances, key=chances.get)
+    return best, chances[best]
 
 
 def suggest_category_with_uncertainty(description: str) -> Dict[str, any]:
     """Return suggestion plus an uncertainty flag for UI prompts."""
     cat, conf = categorize_expense_with_confidence(description)
-    return {"category": cat, "confidence": conf, "uncertain": conf < 0.55}
+    return {"category": cat, "confidence": conf, "uncertain": conf < MIN_CONFIDENCE}
 
 
 def detect_subscriptions(data: pd.DataFrame) -> List[Dict[str, any]]:

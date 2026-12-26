@@ -296,7 +296,10 @@ class ExpenseEntryFrame(ttk.Frame):
                 return
             
             if not category:
-                category = categorize_expense(description) or "Other"
+                category = categorize_expense(description)
+                if category is None:
+                    messagebox.showinfo("Choose a category", "Not sure about this one. Please choose the category.")
+                    return
                 self.category_combo.set(category)
             
             # Validate all fields

@@ -13,10 +13,11 @@ dist/
 *.spec.bak
 
 # Local data: the app stores its data in the user data folder, never here
-data/
+/data/
 *.db
 *.sqlite
 *.csv
+!src/expense_tracker/training/transactions.csv
 *.xlsx
 interactive_chart.html
 temp-plot.html
