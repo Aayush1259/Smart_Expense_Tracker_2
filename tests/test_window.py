@@ -67,3 +67,13 @@ def test_the_export_button_does_not_write_a_live_formula(root, fresh_db, tmp_pat
     monkeypatch.setattr(entry_section.filedialog, "asksaveasfilename", lambda **k: str(tmp_path / "e.csv"))
     next(w for w in every(root) if hasattr(w, "export_expenses")).export_expenses()
     assert "'=1+1" in (tmp_path / "e.csv").read_text(encoding="utf-8-sig")
+
+
+def test_the_save_button_fits_in_the_quick_add_window(root, fresh_db):
+    main.show_quick_add_dialog(root, fresh_db, None)
+    dialog = next(w for w in root.winfo_children() if isinstance(w, tk.Toplevel))
+    dialog.attributes("-alpha", 0)  # shown so it has a real size, but see-through
+    dialog.deiconify()
+    root.update()
+    save = next(w for w in every(dialog) if w.winfo_class() == "Button" and "Save" in w["text"])
+    assert save.winfo_rooty() + save.winfo_height() <= dialog.winfo_rooty() + dialog.winfo_height()

@@ -1496,7 +1496,6 @@ class AnalyticsFrame(ttk.Frame):
             
             top = tk.Toplevel(self)
             top.title("🔮 What-If Budget Simulator")
-            top.geometry("550x500")
             top.configure(bg=palette["bg_primary"])
             
             # Header
@@ -1663,7 +1662,6 @@ class AnalyticsFrame(ttk.Frame):
         
         top = tk.Toplevel(self)
         top.title("💰 Budget Planner")
-        top.geometry("800x650")
         top.configure(bg=palette["bg_primary"])
         
         # Header
@@ -1987,7 +1985,6 @@ class AnalyticsFrame(ttk.Frame):
         
         top = tk.Toplevel(self)
         top.title("💳 Debt Payoff Calculator")
-        top.geometry("650x550")
         top.configure(bg=palette["bg_primary"])
         
         # Header with instructions
@@ -2026,7 +2023,7 @@ class AnalyticsFrame(ttk.Frame):
         
         listbox = tk.Listbox(list_frame, font=("Consolas", 9), bg=palette["bg_secondary"],
                             fg=palette["text_primary"], selectbackground=palette["primary"],
-                            relief=tk.FLAT, bd=0)
+                            relief=tk.FLAT, bd=0, height=4)
         listbox.pack(fill=tk.BOTH, expand=True, padx=8, pady=8)
 
         def refresh_list() -> None:

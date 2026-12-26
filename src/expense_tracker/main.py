@@ -495,7 +495,6 @@ def show_quick_add_dialog(parent: tk.Tk, db: Database, entry_frame) -> None:
     """
     dialog = tk.Toplevel(parent)
     dialog.title("⚡ Quick Add Expense")
-    dialog.geometry("450x420")
     dialog.transient(parent)
     dialog.grab_set()
     
