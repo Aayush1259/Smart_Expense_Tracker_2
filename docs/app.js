@@ -3,6 +3,7 @@ import { CATEGORIES, checkState, emptyState, forget, load, newId, save, validPay
 import { iso, sampleState } from './sample.js';
 import { bars, monthChart } from './charts.js';
 import { icon, tile } from './icons.js';
+import { calculate } from './logic.js';
 
 const $ = (selector) => document.querySelector(selector);
 const esc = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -119,7 +120,9 @@ const SCREENS = {
       <form data-form="add">
       ${field('what', 'What was it for?', f.what, 'maxlength="60"')}
       <label for="amount">Amount${state.currency === (g?.currency || state.currency) ? '' : ` in ${g.currency}`}</label>
-      <input id="amount" inputmode="decimal" autocomplete="off" maxlength="12" value="${esc(f.amount)}">
+      <div class="with"><input id="amount" inputmode="decimal" autocomplete="off" maxlength="60" value="${esc(f.amount)}"><button type="button" class="small" id="calc" data-act="calc" aria-expanded="${Boolean(f.pad)}" aria-label="Calculator">${icon('calc')}</button></div>
+      <p class="hint" id="sum" role="status"></p>
+      ${f.pad ? `<div class="pad">${PAD.map((k) => `<button type="button" data-act="key" data-key="${k}"${k === '⌫' ? ' aria-label="Delete"' : ''}>${k}</button>`).join('')}<button type="button" class="use" data-act="use">Use result</button></div>` : ''}
       <div class="pair"><div>${field('date', 'Date', f.date, 'type="date" required')}</div>
       <div><label for="where">Who shares it</label><select id="where">${options([['', 'Only me'], ...state.groups.map((x) => [x.id, x.name])], f.where)}</select></div></div>
       ${g ? splitFields(f, g) : ''}
@@ -242,6 +245,11 @@ function update() {
   const best = guess(f.what);
   set('#guess', f.category || !best ? '' : best.chance >= model.minConfidence ? `Suggested: ${best.name}, ${Math.round(best.chance * 100)}% sure` : 'Not sure about this one. Please choose.');
   const g = formGroup();
+  if ($('#sum')) {
+    let text = '';
+    if (/[^\d.\s]/.test(f.amount)) try { text = `= ${money(calculate(f.amount), g?.currency || state.currency)}`; } catch { text = 'Finish the calculation'; }
+    $('#sum').textContent = text;
+  }
   if (!g) return;
   try {
     const { shares, left, cents } = splitNow();
@@ -380,6 +388,17 @@ const ACTIONS = {
     go(f.from ? 'group' : 'home');
   },
   clear: () => { clearForm(); store(); go('add'); },
+  calc: () => { ui.form.pad = !ui.form.pad; draw(true); },
+  key(b) {
+    const box = $('#amount'), key = b.dataset.key;
+    if (key === '⌫') box.value = box.value.slice(0, -1);
+    else if (box.value.length < 60) box.value += key;
+    keepForm();
+    update();
+  },
+  use() {
+    try { ui.form.amount = plain(readAmount(ui.form.amount)); ui.form.pad = false; ui.message = ''; draw(true); } catch (error) { $('#sum').textContent = error.message; }
+  },
   wipe() {
     if (!confirm('Delete every expense, group and budget on this device? This cannot be undone.')) return;
     forget();

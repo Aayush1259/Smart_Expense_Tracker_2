@@ -16,9 +16,52 @@ export const plain = (cents) => (cents / 100).toFixed(2);
 export const money = (cents, currency = 'USD') =>
   (cents < 0 ? '-' : '') + SIGNS[currency] + (Math.abs(cents) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+/** Works out text such as 12.50+8*2 or 48+20% without running it as code. Returns cents. */
+export function calculate(text) {
+  const parts = noCommas(text).replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').match(/\d+(\.\d+)?|\.\d+|[-+*/()%]|\S/g) || [];
+  let at = 0;
+  const wrong = () => { throw new Error('Check the calculation.'); };
+  function number() {
+    const part = parts[at++];
+    if (part === '(') {
+      const inside = addition();
+      if (parts[at++] !== ')') wrong();
+      return inside;
+    }
+    if (part === '-') return -number();
+    return /^[\d.]/.test(part) ? Number(part) : wrong();
+  }
+  /** times and divide come before plus and minus, so they are read one level deeper */
+  function product() {
+    let value = number(), onlyPercent = false;
+    if (parts[at] === '%') { at++; value /= 100; onlyPercent = true; }
+    while (parts[at] === '*' || parts[at] === '/') {
+      const times = parts[at++] === '*';
+      let next = number();
+      if (parts[at] === '%') { at++; next /= 100; }
+      if (!times && next === 0) throw new Error('You can’t divide by zero.');
+      value = times ? value * next : value / next;
+      onlyPercent = false;
+    }
+    return [value, onlyPercent];
+  }
+  function addition() {
+    let [value] = product();
+    while (parts[at] === '+' || parts[at] === '-') {
+      const sign = parts[at++] === '+' ? 1 : -1, [next, onlyPercent] = product();
+      value += sign * (onlyPercent ? value * next : next); // 48+20% adds 20% of 48
+    }
+    return value;
+  }
+  const answer = addition();
+  if (at !== parts.length) wrong();
+  return Math.round(Number((answer * 100).toFixed(6)));
+}
+
 /** The typed amount in cents. */
 export function readAmount(text) {
-  const cents = toCents(text);
+  const typed = String(text).trim();
+  const cents = /^[\d.]*$/.test(typed) ? toCents(typed) : calculate(typed);
   if (cents <= 0) throw new Error('The amount must be more than zero.');
   if (cents > 1e9) throw new Error('That amount is too high.');
   return cents;
