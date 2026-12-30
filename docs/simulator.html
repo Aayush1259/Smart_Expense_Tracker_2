@@ -104,6 +104,24 @@
     <p class="note">The category and warning tests used made-up bank lines and spending, so real spending may give different results. The receipts are real, from a public set from Malaysia. <a href="https://github.com/Aayush1259/Smart_Expense_Tracker_2#results">How it was tested</a></p>
   </div>
 </section>
+<section class="part" id="insights" aria-labelledby="insights-title">
+  <h2 id="insights-title">What the tests showed</h2>
+  <ul class="insights">
+    <li><h3>A simple check beat a bigger method</h3><p>The first version used an Isolation Forest, which also warned about normal and very small amounts. Comparing with your usual amount cut false warnings from 34 to 6.</p></li>
+    <li><h3>Ten examples teach a model very little</h3><p>With 10 example phrases, only 1 in 5 new stores got the right category. The new model learned from 13,500 lines and gets about 4 in 5.</p></li>
+    <li><h3>No answer is better than a wrong one</h3><p>The app fills in a category only when the model is at least 50% sure. That was 76% of the test lines, and it was right on 96% of them.</p></li>
+    <li><h3>A few months are not a trend</h3><p>The estimate for next month needs at least 6 months. It then uses whichever simple method was closer on your own past months.</p></li>
+  </ul>
+</section>
+<section class="part" id="limits" aria-labelledby="limits-title">
+  <h2 id="limits-title">What it can’t do</h2>
+  <ul class="limits">
+    <li>An invite is a copy. Friends see your changes only when you share the link again.</li>
+    <li>The app can’t see if a payment really happened, so a person marks it as paid.</li>
+    <li>Receipts can be read wrongly, so check a scan before you save it.</li>
+    <li>A browser can clear its data. Install the app and save a backup.</li>
+  </ul>
+</section>
 <noscript><p>The tour needs JavaScript.</p></noscript>
 <script type="module" src="simulator.js"></script>
 </body>
