@@ -5,7 +5,6 @@ Common utility functions for data preprocessing and handling.
 """
 
 import pandas as pd
-import re
 
 
 def parse_dates(df: pd.DataFrame, column: str = "date") -> pd.DataFrame:
@@ -46,26 +45,3 @@ def convert_currency(value) -> str:
         return f"₹{value:,.2f}"
     except ValueError:
         return "Invalid Amount"
-
-
-
-def filter_dataframe(df: pd.DataFrame, filters: dict) -> pd.DataFrame:
-    """
-    Apply filters to a DataFrame based on column conditions.
-    """
-    for key, value in filters.items():
-        if key in df.columns and value not in [None, "All", ""]:
-            if df[key].dtype == object:
-                df = df[df[key].str.contains(str(value), case=False, na=False)]
-            else:
-                df = df[df[key] == value]
-
-    return df
-
-
-def extract_numeric_value(text: str) -> float:
-    """
-    Extracts the first numeric value from a given text string.
-    """
-    match = re.search(r"\d+[\.,]?\d*", text)
-    return float(match.group().replace(",", "")) if match else None

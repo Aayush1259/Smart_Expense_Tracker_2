@@ -113,13 +113,6 @@ def average_month(data: pd.DataFrame) -> pd.Series:
     return done.groupby("category")["amount"].sum() / ((months.max() - months.min()).n + 1)
 
 
-def forecast_expenses(data: pd.DataFrame, periods: int = 1) -> Optional[pd.DataFrame]:
-    """
-    Baseline monthly linear regression forecast (kept for compatibility).
-    """
-    return forecast_expenses_enhanced(data, horizons=[periods]).get(periods) if periods >= 1 else None
-
-
 def forecast_expenses_enhanced(data: pd.DataFrame, horizons: List[int] = None) -> Dict[int, pd.DataFrame]:
     """
     Forecast future expenses with multi-horizon support and confidence bands.
@@ -542,11 +535,6 @@ def refresh_insights_bundle(data: pd.DataFrame) -> Dict[str, any]:
         "anomalies": detect_recent_anomalies(data),
         "health": category_health_scores(data),
     }
-
-
-def personalized_budget_recommendation(data: pd.DataFrame) -> Dict[str, float]:
-    """Legacy 90% of average monthly per category."""
-    return goal_based_budget_recommendation(data, savings_goal=0.0)
 
 
 def goal_based_budget_recommendation(data: pd.DataFrame, savings_goal: float = 0.0) -> Dict[str, float]:

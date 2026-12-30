@@ -295,14 +295,3 @@ def convert_currency(amount: float, from_currency: str, to_currency: str) -> Opt
         Converted amount
     """
     return _converter.convert_amount(amount, from_currency, to_currency)
-
-
-
-def get_supported_currencies() -> list:
-    """
-    Get list of all supported currencies.
-    
-    Returns:
-        List of currency codes
-    """
-    return _converter.get_all_supported_currencies()

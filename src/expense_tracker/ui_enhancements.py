@@ -11,9 +11,7 @@ Provides modern UI/UX improvements including:
 """
 
 import tkinter as tk
-from tkinter import ttk
 from typing import Callable, Optional
-import time
 
 
 class ToastNotification:
@@ -207,70 +205,6 @@ class LoadingIndicator:
             self.spinner_label = None
 
 
-class ProgressBar:
-    """Modern progress bar with percentage display."""
-    
-    def __init__(self, parent: tk.Widget, title: str = "Processing"):
-        self.parent = parent
-        self.title = title
-        self.window = None
-        self.progress_bar = None
-        self.percentage_label = None
-    
-    def show(self) -> None:
-        """Display the progress window."""
-        if self.window:
-            return
-        
-        # Create window
-        self.window = tk.Toplevel(self.parent)
-        self.window.title(self.title)
-        self.window.transient(self.parent)
-        self.window.grab_set()
-        
-        # Position center
-        window_width = 400
-        window_height = 150
-        x = self.parent.winfo_rootx() + (self.parent.winfo_width() // 2) - (window_width // 2)
-        y = self.parent.winfo_rooty() + (self.parent.winfo_height() // 2) - (window_height // 2)
-        self.window.geometry(f"{window_width}x{window_height}+{x}+{y}")
-        
-        # Content
-        content = tk.Frame(self.window, bg="white", padx=30, pady=30)
-        content.pack(fill=tk.BOTH, expand=True)
-        
-        # Title
-        tk.Label(content, text=self.title, font=("Segoe UI", 12, "bold"), 
-                fg="#333333", bg="white").pack(pady=(0, 20))
-        
-        # Progress bar
-        self.progress_bar = ttk.Progressbar(content, mode='determinate', 
-                                           length=340, maximum=100)
-        self.progress_bar.pack(pady=(0, 10))
-        
-        # Percentage label
-        self.percentage_label = tk.Label(content, text="0%", 
-                                        font=("Segoe UI", 10), 
-                                        fg="#666666", bg="white")
-        self.percentage_label.pack()
-    
-    def update(self, value: int, message: str = "") -> None:
-        """Update progress value (0-100)."""
-        if not self.progress_bar:
-            return
-        
-        self.progress_bar['value'] = value
-        self.percentage_label.config(text=f"{value}% {message}")
-        self.window.update_idletasks()
-    
-    def close(self) -> None:
-        """Close the progress window."""
-        if self.window:
-            self.window.grab_release()
-            self.window.destroy()
-            self.window = None
-
-
 class ValidationFeedback:
     """Real-time input validation with visual feedback."""
     
@@ -356,67 +290,3 @@ class EmptyState:
             btn.bind("<Leave>", on_leave)
         
         return frame
-
-
-class SmoothScroll:
-    """Smooth scrolling behavior."""
-    
-    @staticmethod
-    def setup(canvas: tk.Canvas) -> None:
-        """Setup smooth scrolling for a canvas."""
-        def smooth_scroll(event):
-            # Determine scroll direction
-            if event.num == 5 or event.delta < 0:
-                delta = 1
-            elif event.num == 4 or event.delta > 0:
-                delta = -1
-            else:
-                delta = 0
-            
-            # Smooth scroll animation
-            for i in range(5):
-                canvas.yview_scroll(delta, "units")
-                canvas.update_idletasks()
-                time.sleep(0.01)
-        
-        canvas.bind_all("<MouseWheel>", smooth_scroll)
-        canvas.bind_all("<Button-4>", smooth_scroll)
-        canvas.bind_all("<Button-5>", smooth_scroll)
-
-
-class FadeAnimation:
-    """Fade-in/out animations for widgets."""
-    
-    @staticmethod
-    def fade_in(widget: tk.Widget, duration: int = 300, callback: Optional[Callable] = None) -> None:
-        """Fade in a widget."""
-        steps = 10
-        step_duration = duration // steps
-        
-        def animate(step=0):
-            if step <= steps:
-                alpha = step / steps
-                # Simulate fade by adjusting colors (full transparency not supported in Tkinter)
-                widget.update_idletasks()
-                widget.after(step_duration, lambda: animate(step + 1))
-            elif callback:
-                callback()
-        
-        animate()
-    
-    @staticmethod
-    def fade_out(widget: tk.Widget, duration: int = 300, callback: Optional[Callable] = None) -> None:
-        """Fade out a widget."""
-        steps = 10
-        step_duration = duration // steps
-        
-        def animate(step=steps):
-            if step >= 0:
-                widget.update_idletasks()
-                widget.after(step_duration, lambda: animate(step - 1))
-            else:
-                if callback:
-                    callback()
-                widget.destroy()
-        
-        animate()
