@@ -6,7 +6,7 @@ h1,h2,p,ol,ul,dl,dd,figure{margin:0;padding:0}ol,ul{list-style:none}
 button{font:inherit;color:inherit;cursor:pointer}a{color:var(--main)}
 :focus-visible{outline:3px solid #ffb020;outline-offset:2px}
 header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px max(4vw,16px)}
-header a{background:var(--main);color:#fff;font-weight:700;text-decoration:none;padding:10px 18px;border-radius:12px}
+.app{background:var(--main);color:#fff;font-weight:700;text-decoration:none;padding:10px 18px;border-radius:12px}
 main{display:grid;grid-template-columns:minmax(320px,440px) minmax(0,1fr);gap:clamp(24px,4vw,64px);padding:12px max(4vw,16px) 56px;align-items:start;max-width:1480px;margin:auto}
 h1{font-size:clamp(30px,3.4vw,44px);line-height:1.1;letter-spacing:-.025em}
 .lead{color:var(--soft);margin:12px 0 22px}
@@ -39,6 +39,8 @@ figcaption{text-align:center;font-weight:600;margin-top:12px}
 .finger{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgb(255 176 32/.55);border:3px solid #ffb020;box-shadow:0 4px 14px rgb(20 24 43/.35);pointer-events:none;transition:translate .55s cubic-bezier(.3,.7,.3,1),scale .16s}
 .finger.press{scale:.68;background:#ffb020}
 
+nav{display:flex;flex-wrap:wrap;gap:0 24px;margin-left:auto}nav a{display:flex;align-items:center;min-height:44px;color:var(--ink);font-weight:600;text-decoration:none}nav a:hover{text-decoration:underline}
+footer{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;padding:36px max(4vw,16px) 56px;border-top:1px solid var(--line);max-width:1480px;margin:auto}footer p{font-weight:600}footer a:last-child{display:flex;align-items:center;min-height:44px}
 /* Below the tour: a heading on the left, the details on the right */
 .part{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:20px clamp(24px,5vw,80px);max-width:1480px;margin:auto;padding:56px max(4vw,16px);border-top:1px solid var(--line)}
 h2{font-size:clamp(25px,2.4vw,32px);line-height:1.2;letter-spacing:-.02em}h3{margin:0;font-size:18px;line-height:1.35}
@@ -60,4 +62,4 @@ th,td{padding:12px 16px 12px 0;border-bottom:1px solid var(--line)}td{width:22%;
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.stage{position:static;order:-1;padding:22px 14px 16px;flex-wrap:wrap}.device,.stage:has(#friend:not([hidden])) .device{width:min(340px,100%)}.phone{height:680px}
 #now{display:grid;align-content:center;width:100%;min-height:4.6em;margin:-6px 0 -8px;font-weight:600;text-align:center}.stage:has(#friend:not([hidden])) #yours{display:none}
 main{display:flex;flex-direction:column}.guide{display:contents}h1{order:-3}.lead{order:-2;margin:0}#chapters{width:100%}}
-@media(max-width:860px){.part{grid-template-columns:minmax(0,1fr);padding:40px 16px}.people{grid-template-columns:minmax(0,1fr);gap:20px}.features,.insights{grid-template-columns:minmax(0,1fr);gap:26px}.problems li,.how li{grid-template-columns:minmax(0,1fr);padding:16px 0}.problems button{justify-self:start;padding:0 18px}}
+@media(max-width:860px){header{flex-wrap:wrap}nav{order:1;width:100%;margin:0;gap:0 18px;font-size:15px}.part{grid-template-columns:minmax(0,1fr);padding:40px 16px}.people{grid-template-columns:minmax(0,1fr);gap:20px}.features,.insights{grid-template-columns:minmax(0,1fr);gap:26px}.problems li,.how li{grid-template-columns:minmax(0,1fr);padding:16px 0}.problems button{justify-self:start;padding:0 18px}}
