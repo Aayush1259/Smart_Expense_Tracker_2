@@ -1,4 +1,6 @@
 // The tour. It opens the real app inside a phone and presses its real buttons, one short step at a time.
+import { categoryChances } from './logic.js';
+
 const $ = (selector) => document.querySelector(selector);
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
@@ -134,6 +136,21 @@ $('.problems').addEventListener('click', (event) => {
   play(Number(button.dataset.play));
   $('.open .name').focus({ preventScroll: true });
   $(innerWidth > 860 ? 'main' : '.stage').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
+});
+// The same category model as the app, to try with any text.
+let model;
+$('.try').addEventListener('submit', (event) => event.preventDefault());
+$('#store').addEventListener('input', async () => {
+  try {
+    model ??= fetch('model.json').then((answer) => { if (!answer.ok) throw new Error(answer.status); return answer.json(); });
+    const loaded = await model, text = $('#store').value.trim(), [best] = categoryChances(loaded, text), sure = Math.round(best.chance * 100);
+    $('#guess').textContent = !text ? 'It runs in this page, so nothing you type is sent.'
+      : best.chance >= loaded.minConfidence ? `${best.name}, ${sure}% sure. The app would fill this in.`
+        : `Not sure. The best guess is ${best.name} at ${sure}%, so the app would leave it for you to choose.`;
+  } catch {
+    model = undefined; // so the next letter tries again
+    $('#guess').textContent = 'The model could not load. Check your internet and type again.';
+  }
 });
 if (calm) list(0);
 else play(0);

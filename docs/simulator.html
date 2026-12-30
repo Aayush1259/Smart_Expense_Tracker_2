@@ -63,6 +63,28 @@
     <div><h3>Keep it yours</h3><ul><li>Works without internet after the first visit</li><li>Installs on Android, iPhone and computers</li><li>Save a backup and export your data</li><li>No account and no tracking</li></ul></div>
   </div>
 </section>
+<section class="part" id="how" aria-labelledby="how-title">
+  <h2 id="how-title">How it works</h2>
+  <div>
+    <p>The phone app is plain HTML, CSS and JavaScript with no framework. The category model is trained in Python.</p>
+    <form class="try">
+      <label for="store">Try the category model. Type a store or a bank line.</label>
+      <input id="store" autocomplete="off" maxlength="80" placeholder="SHELL OIL 5744">
+      <p id="guess" role="status">It runs in this page, so nothing you type is sent.</p>
+    </form>
+    <ul class="how">
+      <li><div><h3>It opens without internet</h3><p class="term">Progressive web app, service worker</p></div><p>The browser keeps a copy of the app. When you are online, it always uses the newest files. <a href="https://github.com/Aayush1259/Smart_Expense_Tracker_2/blob/main/docs/offline.js" aria-label="Code: It opens without internet">Code</a></p></li>
+      <li><div><h3>It has no server</h3><p class="term">Client-side only, URL fragment</p></div><p>An invite carries the group inside the link, after the # sign. Browsers never send that part to a website. <a href="https://github.com/Aayush1259/Smart_Expense_Tracker_2/blob/main/docs/invite.js" aria-label="Code: It has no server">Code</a></p></li>
+      <li><div><h3>Two people can change the same group</h3><p class="term">Last-write-wins merge</p></div><p>Each expense has an ID and a time. When two copies are joined, the newer change is kept. <a href="https://github.com/Aayush1259/Smart_Expense_Tracker_2/blob/main/docs/invite.js" aria-label="Code: Two people can change the same group">Code</a></p></li>
+      <li><div><h3>No cent is lost</h3><p class="term">Integer cents, largest remainder</p></div><p>Money is counted in whole cents. Leftover cents go to the people whose shares were rounded down the most. <a href="https://github.com/Aayush1259/Smart_Expense_Tracker_2/blob/main/docs/logic.js" aria-label="Code: No cent is lost">Code</a></p></li>
+      <li><div><h3>Fewer payments</h3><p class="term">Greedy algorithm</p></div><p>The person who owes the most pays the person who is owed the most, until everyone is at zero. <a href="https://github.com/Aayush1259/Smart_Expense_Tracker_2/blob/main/docs/logic.js" aria-label="Code: Fewer payments">Code</a></p></li>
+      <li><div><h3>It suggests a category</h3><p class="term">TF-IDF, logistic regression, scikit-learn</p></div><p>The model learned from 13,500 made-up bank lines in Python. A copy runs in your browser, and tests check that both give the same answers. <a href="https://github.com/Aayush1259/Smart_Expense_Tracker_2/blob/main/src/expense_tracker/categories.py" aria-label="Code: It suggests a category">Code</a></p></li>
+      <li><div><h3>It notices a wrong zero</h3><p class="term">Median absolute deviation</p></div><p>It compares an amount with your middle amount in that category, once you have 10 expenses there. <a href="https://github.com/Aayush1259/Smart_Expense_Tracker_2/blob/main/docs/logic.js" aria-label="Code: It notices a wrong zero">Code</a></p></li>
+      <li><div><h3>It reads receipts</h3><p class="term">OCR with Tesseract.js, PDF.js</p></div><p>The text is read on your phone. Rules then look for the shop, the date and the total. <a href="https://github.com/Aayush1259/Smart_Expense_Tracker_2/blob/main/docs/receipt.js" aria-label="Code: It reads receipts">Code</a></p></li>
+      <li><div><h3>A harmful invite can’t run code</h3><p class="term">Input validation, Content Security Policy</p></div><p>Every field of an invite is checked, and the browser only runs code from the app and its two reading tools. <a href="https://github.com/Aayush1259/Smart_Expense_Tracker_2/blob/main/docs/invite.js" aria-label="Code: A harmful invite can’t run code">Code</a></p></li>
+    </ul>
+  </div>
+</section>
 <section class="results">
   <h2>What was tested</h2>
   <dl>
