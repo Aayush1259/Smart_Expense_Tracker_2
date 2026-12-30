@@ -52,11 +52,10 @@ h2{font-size:clamp(25px,2.4vw,32px);line-height:1.2;letter-spacing:-.02em}h3{mar
 .try input{width:100%;max-width:460px;min-height:48px;margin:10px 0;padding:0 14px;border:1px solid #868da6;border-radius:12px;background:#fff;color:inherit;font:inherit}
 .how li{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:6px 28px;padding:16px 0;border-top:1px solid var(--line)}.part .how .term{color:var(--deep);font-size:15px}
 
-.results{border-top:1px solid var(--line);padding:40px max(4vw,16px) 56px;max-width:1480px;margin:auto}
-.results dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;margin:18px 0}
-dt{font-size:clamp(32px,4vw,48px);font-weight:700;line-height:1.15;letter-spacing:-.02em}.results p{color:var(--soft)}
+table{width:100%;margin-top:18px;border-collapse:collapse;font-variant-numeric:tabular-nums}th{text-align:left;font-weight:500}thead th{color:var(--soft);font-size:15px}
+th,td{padding:12px 16px 12px 0;border-bottom:1px solid var(--line)}td{width:22%;color:var(--soft)}td:last-child{color:var(--ink);font-size:20px;font-weight:700;letter-spacing:-.02em}
 @media(max-width:1180px){.stage:has(#friend:not([hidden])) .device{width:min(310px,48%)}}
-@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.stage{position:static;order:-1;padding:22px 14px 16px;flex-wrap:wrap}.device,.stage:has(#friend:not([hidden])) .device{width:min(340px,100%)}.phone{height:680px}.results dl{grid-template-columns:1fr;gap:14px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.stage{position:static;order:-1;padding:22px 14px 16px;flex-wrap:wrap}.device,.stage:has(#friend:not([hidden])) .device{width:min(340px,100%)}.phone{height:680px}
 #now{display:grid;align-content:center;width:100%;min-height:4.6em;margin:-6px 0 -8px;font-weight:600;text-align:center}.stage:has(#friend:not([hidden])) #yours{display:none}
 main{display:flex;flex-direction:column}.guide{display:contents}h1{order:-3}.lead{order:-2;margin:0}#chapters{width:100%}}
 @media(max-width:860px){.part{grid-template-columns:minmax(0,1fr);padding:40px 16px}.people{grid-template-columns:minmax(0,1fr);gap:20px}.features{grid-template-columns:minmax(0,1fr);gap:26px}.problems li,.how li{grid-template-columns:minmax(0,1fr);padding:16px 0}.problems button{justify-self:start;padding:0 18px}}

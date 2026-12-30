@@ -85,15 +85,24 @@
     </ul>
   </div>
 </section>
-<section class="results">
-  <h2>What was tested</h2>
-  <dl>
-    <div><dt>81.5%</dt><dd>right category on stores the model never saw. The first version got 20.4%.</dd></div>
-    <div><dt>6 in 800</dt><dd>false warnings on normal expenses. The first version gave 34.</dd></div>
-    <div><dt>1,000</dt><dd>random groups settled with no cent lost.</dd></div>
-    <div><dt>40 of 50</dt><dd>totals read correctly from photos of real receipts. That is why you check a scan before it is saved.</dd></div>
-  </dl>
-  <p>The first three tests used made-up bank lines and spending, so real spending may give different results.</p>
+<section class="part" id="results" aria-labelledby="results-title">
+  <h2 id="results-title">Results</h2>
+  <div>
+    <p>The first version was a Python desktop app from 2025. Where the first version could do the job, both took the same test.</p>
+    <table>
+      <thead><tr><th scope="col">Test</th><th scope="col">First version</th><th scope="col">Now</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Right category, on stores the model never saw</th><td>20.4%</td><td>81.5%</td></tr>
+        <tr><th scope="row">False warnings on normal expenses</th><td>34 of 800</td><td>6 of 800</td></tr>
+        <tr><th scope="row">Mistakes caught, amounts 10 times too big</th><td>788 of 800</td><td>800 of 800</td></tr>
+        <tr><th scope="row">Receipt totals read correctly, real photos</th><td>Not possible</td><td>40 of 50</td></tr>
+        <tr><th scope="row">Receipt dates read correctly, the same photos</th><td>Not possible</td><td>37 of 50</td></tr>
+        <tr><th scope="row">Random groups settled with no cent lost</th><td>Not possible</td><td>1,000 of 1,000</td></tr>
+        <tr><th scope="row">Two changed copies joined with the same result</th><td>Not possible</td><td>300 of 300</td></tr>
+      </tbody>
+    </table>
+    <p class="note">The category and warning tests used made-up bank lines and spending, so real spending may give different results. The receipts are real, from a public set from Malaysia. <a href="https://github.com/Aayush1259/Smart_Expense_Tracker_2#results">How it was tested</a></p>
+  </div>
 </section>
 <noscript><p>The tour needs JavaScript.</p></noscript>
 <script type="module" src="simulator.js"></script>
