@@ -88,6 +88,20 @@ The phone app is the main one, and it also runs on a computer. The desktop app i
 - Forecasts and the debt planner are estimates, not financial advice. The planner assumes fixed rates, no fees and no new debt.
 - Groups in another currency are not part of your own spending total in the phone app.
 
+## Words used here
+
+| Word | What it means |
+| --- | --- |
+| Settle up | Pay each other back so nobody owes anything |
+| Category model | The part that reads a store name and suggests a group, such as Groceries |
+| Service worker | A small file in the browser that keeps a copy of the app, so it opens without internet |
+| UPI | A way to pay from phone to phone in India |
+| SQLite | A small database kept in one file |
+| Logistic regression | A simple model that learns from examples how strongly each word points to a category |
+| Naive Bayes, Isolation Forest | The two models of the first version, for categories and for warnings |
+| Linear regression | Drawing the straight line that fits past months best |
+| 5 splits | The test was repeated 5 times, each time with different stores kept hidden from the model |
+
 ## What changed since the first version
 
 It started in 2025 as a Python desktop app that I made during an internship.
