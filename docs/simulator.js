@@ -127,5 +127,13 @@ $('#chapters').addEventListener('click', (event) => {
   const button = event.target.closest('button');
   if (button) play(Number(button.dataset.n));
 });
+// "Show me" plays the step of the tour that solves this problem.
+$('.problems').addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  play(Number(button.dataset.play));
+  $('.open .name').focus({ preventScroll: true });
+  $(innerWidth > 860 ? 'main' : '.stage').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
+});
 if (calm) list(0);
 else play(0);
